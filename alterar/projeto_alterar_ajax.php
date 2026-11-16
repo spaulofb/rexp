@@ -1293,17 +1293,26 @@ if( $val_upper=="PROJETO" ) {
         die("Erro ao selecionar o banco: " . mysqli_error($_SESSION["conex"]));
     }
     //
+    //  APENAS UM TESTE DA TABELA corespproj 
+    //    $proc = "Select projetoautor, projnum, coresponsavel FROM $bd_2.corespproj ";   
+    //    $rsql=mysqli_query($conex,$proc);
+    // Move o ponteiro diretamente para a segunda linha (índice 1)
+    //     mysqli_data_seek($rsql, 1);
+    // Pega os dados dessa linha
+     //   $tarray = mysqli_fetch_assoc($rsql);
+     // Exibe o campo coresponsavel
+     //   $coresp2 =  $tarray['coresponsavel'];
+     // 
 
-    
-  echo "ERRO: projeto_alterar_ajax - LINHA/1300   AQUI   ===->>  \$source_upper = $source_upper  -- "
-           ." <br>  -->>   \$cpo_final  = $cpo_final  -->>  \$m_titulo = $m_titulo  "
-           ." <br>  -->>  \$m_fonterec = $m_fonterec  -->> \$m_fonteprojid = $m_fonteprojid  "
-           ."  -->>  \$_SESSION[numprojeto] = {$_SESSION["numprojeto"]} --==>>>\$datainicio = $datainicio "
-           ."  <br>  -->>  \$time_atual  = $time_atual  -->>  \$lnpa = $lnpa    "
-           ."   <br>  -->>  \$sql_cmd = $sql_cmd  <br>  \$m_regs = <b>  $m_regs </b> "
-           ."<br>  ocorreu um ERRO   $autor_ok, $numprojeto_ok, $coresp_ok  ";
-     exit();
-     
+    /**
+     *      echo "ERRO: projeto_alterar_ajax - LINHA/1300     ===->>  \$source_upper = $source_upper  -- "
+     *           ." <br>  -->>   \$cpo_final  = $cpo_final  -->>  \$m_titulo = $m_titulo  "
+     *       ." <br>  -->>  \$m_fonterec = $m_fonterec  -->> \$m_fonteprojid = $m_fonteprojid  "
+     *      ."  -->>  \$_SESSION[numprojeto] = {$_SESSION["numprojeto"]} --==>>>\$datainicio = $datainicio "
+     *      ."  <br>  -->>  \$time_atual  = $time_atual  -->>  \$lnpa = $lnpa    "
+     *       ."   <br>  -->>  \$sql_cmd = $sql_cmd  <br>  \$m_regs = <b>  $m_regs </b> ";
+     *  exit();
+     */
 
     //  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
     //   - Use mysql_select_db() ou mysqli_query()
@@ -1376,8 +1385,11 @@ if( $val_upper=="PROJETO" ) {
          //     Um PREPARE fora do laco, EXECUTE dentro (mais rapido e seguro)
          //  ------------------------------------------------------------
          if( intval($n_erro) < 1 ) {
-              /**  INSERT Registro na Tabela corespproj   */
-              $proc = "INSERT INTO $bd_2.corespproj (projetoautor, projnum, coresp)"
+              /**  INSERT Registro na Tabela corespproj   
+               *   $proc = "INSERT INTO $bd_2.corespproj (projetoautor, projnum, coresp)" 
+               *    . " VALUES (?, ?, ?)";   
+              */
+              $proc = "INSERT INTO $bd_2.corespproj (projetoautor, projnum, coresponsavel)"
                     . " VALUES (?, ?, ?)";   
               //      
               $stmt_ins = mysqli_prepare($_SESSION["conex"], $proc);

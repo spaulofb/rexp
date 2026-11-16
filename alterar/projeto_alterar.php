@@ -415,14 +415,14 @@ if( isset($_POST['fileframe']) ) {
 ///   JavaScript Document - para Alterar Projeto selecionado
 ///
 /****  
-    Define o caminho HTTP  -  20180416
+*    Define o caminho HTTP  -  20261116
 ***/  
 var raiz_central="<?php echo  $_SESSION["url_central"];?>";    
-///
+var pagina_local="<?php echo  $_SESSION["protocolo"]."://{$_SERVER["HTTP_HOST"]}{$_SERVER['PHP_SELF']}";?>";       
+//
 charset="utf-8";
-///
-///
-///  variavel quando ocorrer Erros ou apenas enviar mensagem
+//
+//  variavel quando ocorrer Erros ou apenas enviar mensagem
 var  msg_erro_ini='<span class="texto_normal" style="color: #000; text-align: center;overflow: auto;">';
 msg_erro_ini+='ERRO:&nbsp;<span style="color: #FF0000;">';
 //  variavel quando estiver Ccorreto
@@ -434,10 +434,11 @@ var final_msg_ini='</span></span>';
 ///
 ///   funcrion acentuarAlerts - para corrigir acentuacao
 ///  Criando a function  acentuarAlerts(mensagem)
-function acentuarAlerts(mensagem) {
-    ///  Paulo Tolentino
-    ///  Usar dessa forma: alert(acentuarAlerts('teste de acentuação, essência, carência, âê.'));
-    ///
+function acentuarAlerts(mensagem) {  
+    //
+    //  Paulo Tolentino  
+    /**   Usar dessa forma: alert(acentuarAlerts('teste de acentuação, essência, carência, âê.'));   */
+    //
     mensagem = mensagem.replace('á', '\u00e1');
     mensagem = mensagem.replace('à', '\u00e0');
     mensagem = mensagem.replace('â', '\u00e2');
@@ -501,21 +502,23 @@ function altera_projeto(source,val,string_array) {
          ///  Ocultando ID  e utilizando na tag input comando onkeypress
          exoc("label_msg_erro",0);  
     } else {
-        alert("funcion exoc nao existe - ADMINISTRADOR CORRIGIR.");
+        alert("funcion exoc inexistente - ADMINISTRADOR CORRIGIR.");
         return;        
-    }
-    
-    ///  Verificando variaveis recebidas
+    }  
+    //
+    //  Verificando variaveis recebidas
     if( typeof(source)=="undefined" ) var source=""; 
     if( typeof(val)=="undefined" ) var val="";
     if( typeof(string_array)=="undefined" ) var string_array="";
-    if( typeof(val)=="string" ) var val_upper=val.toUpperCase();
-    
-    /// Verifica se a variavel e uma string
+    if( typeof(val)=="string" ) var val_upper=val.toUpperCase();   
+    //
+    // Verifica se a variavel e uma string
     var source_maiusc=""; var source_array_pra_string="";  
-    if( typeof(source)=='string' ) {
-        ///  source = trim(string_array);
-        ///  string.replace - Melhor forma para eliminiar espa?os no comeco e final da String/Variavel
+    if( typeof(source)=='string' ) {  
+        //
+        //  source = trim(string_array);
+        /**    string.replace - Melhor forma para eliminiar espa?os no comeco e final da String/Variavel     */
+        //  
         source = source.replace(/^\s+|\s+$/g,"");        
         source_maiusc = source.toUpperCase();     
         var pos = source.indexOf(",");     
@@ -533,25 +536,27 @@ function altera_projeto(source,val,string_array) {
      }
      ///  Variavel com letras maiusculas
      var lcopcao = source.toUpperCase();
-    /****  
-         Define o caminho HTTP    -  20180612
-    ***/  
-    var raiz_central="<?php echo  $_SESSION["url_central"];?>";       
-    var pagina_local="<?php echo  $_SESSION["protocolo"]."://{$_SERVER["HTTP_HOST"]}{$_SERVER['PHP_SELF']}";?>";       
 
- alert(" projeto_alterar.php/256 - INICIO - source= "+source+" val= "+val+" string_array="+string_array);
+/**  
+ *   alert(" projeto_alterar.php/256 - INICIO - source= "+source+" val= "+val+" string_array="+string_array);
+ */
+ 
 
-    /// BOTAO - TODOS
+    //
+    // BOTAO - TODOS
     var quantidade= lcopcao.search(/TODOS|TODAS/i);
-    if( quantidade!=-1 ) {
+    if( quantidade!=-1 ) {  
+        //
         if( document.getElementById("ordenar") ) {
-            ///  Incluido em 20180419
-           //// var melement=document.getElementById("ordenar");
-           var stdis= document.getElementById("ordenar");
-           if( stdis.style.display==="none" || stdis.style.display==="" ) {
-                document.getElementById("ordenar").style.display="block";
-            }             
-            document.getElementById("ordenar").selectedIndex="0";            
+            //
+            //  Incluido em 20180419
+            // var melement=document.getElementById("ordenar");
+            var stdis= document.getElementById("ordenar");
+            if( stdis.style.display==="none" || stdis.style.display==="" ) {
+                 document.getElementById("ordenar").style.display="block";
+             }             
+             document.getElementById("ordenar").selectedIndex="0";            
+             //
         } else {
             alert("Faltando document.getElementById(\"ordenar\") ");           
         }
@@ -562,8 +567,9 @@ function altera_projeto(source,val,string_array) {
         exoc("div_out",1,"");                   
         ///
         return;
-    }
-    /// tag Select para Ordenar o Botao Todos - Importante - 20180419
+    }  
+    //
+    // tag Select para Ordenar o Botao Todos - Importante 
     var quantidade=lcopcao.search(/ORDENAR/i);
     if( quantidade!=-1 ) {
          var tmp=val;
@@ -579,7 +585,7 @@ function altera_projeto(source,val,string_array) {
               document.getElementById("busca_porcpo").selectedIndex="0";
          }    
     } 
-    ///
+    //
     /// tag Select para desativar outros campos
     var quantidade=lcopcao.search(/BUSCA_PROJ/i);
     if( quantidade!=-1 ) {
@@ -587,7 +593,8 @@ function altera_projeto(source,val,string_array) {
               document.getElementById("busca_porcpo").selectedIndex="0";
         }    
     }
-    /// tag Select para desativar outros campos
+    //
+    // tag Select para desativar outros campos
     var quantidade=lcopcao.search(/busca_porcpo/i);
     if( quantidade!=-1 ) {
         if( document.getElementById("busca_proj") ) {
@@ -596,7 +603,8 @@ function altera_projeto(source,val,string_array) {
     }
     /// tag Select para desativar o campo Select ordenar
     var quantidade=lcopcao.search(/BUSCA_PROJ|busca_porcpo/i);
-    if( quantidade!=-1 ) {
+    if( quantidade!=-1 ) {  
+         //
          ///  Caso val estiver  nula
          if( val.length<1 )  {
              ///  Retornar na pagina - reset 
@@ -604,20 +612,22 @@ function altera_projeto(source,val,string_array) {
               return;
          }
         /// 
-        if( document.getElementById("ordenar") ) {
-             ///  Incluido em 20180419
+        if( document.getElementById("ordenar") ) {  
+            //
+            //  Incluido em 20180419
             var melement=document.getElementById("ordenar");
             if( melement.style.display==="block" || melement.style.display==="" ) {
                  document.getElementById("ordenar").selectedIndex="0";
                  document.getElementById("ordenar").style.display="none";            
             }
         }  
+        //
     }
-    ///    
-    ///  variavel opcao igual a  source maiuscula
+    //    
+    //  variavel opcao igual a  source maiuscula
     var opcao = source.toUpperCase();
-    
-    ///  SAIR do programa     
+    //
+    //  SAIR do programa     
     if( opcao=="SAIR" ) {
         ///   timedClose();
         /*  Navegador/Browser utilizado
@@ -637,14 +647,16 @@ function altera_projeto(source,val,string_array) {
             /// window.open('','_parent','');window.close();    
             ///  window.opener=null; 
             ///  window.close();            
-        } else if( is_chrome!=-1  || pos!=-1  ) {
-            /// ALterado em 20120625 - correto
-            ///   window.opener=null; 
+        } else if( is_chrome!=-1  || pos!=-1  ) {  
+            //
+            // ALterado em 20120625 - correto
+            //   window.opener=null; 
             window.open('', '_self', ''); // bug fix
             window.close();                            
         }
         return;     
-    }
+    }  
+    //
     /// SWITCH
     switch (opcao) {
         case "APRESENTACAO":        
@@ -681,9 +693,12 @@ function altera_projeto(source,val,string_array) {
                  ***/
                  /// Ocultando ID div_out 
                  exoc("div_out",0,"");  
-                 return;
-            } else  {
-                 var poststr = "source="+encodeURIComponent(source)+"&val="+encodeURIComponent(val)+"&m_array="+encodeURIComponent(string_array); 
+                 return;  
+                 //
+            } else {  
+                //
+                 var poststr = "source="+encodeURIComponent(source)+"&val="+encodeURIComponent(val);
+                 poststr += "&m_array="+encodeURIComponent(string_array);   
             }
             break;    
         case "CORESPONSAVEIS":        
@@ -709,20 +724,23 @@ function altera_projeto(source,val,string_array) {
                      ///  frm.m_id_name.focus();
                      document.getElementById(source).focus();
                      return;
-                 }                
-            } else {
-                  ///  Alterando Co-Responsaveis
-                 var id_inc_pe = "incluindo_"+source;
-                 decisao = confirm("Modificar os Co-Responsáveis?\r\n( Sim/Ok ou Não/Cancel )");
-                 if( ! decisao ) {
+                 }
+                 //                
+            } else {  
+                // 
+                //  Alterando Co-Responsaveis
+                var id_inc_pe = "incluindo_"+source;
+                decisao = confirm("Modificar os Co-Responsáveis?\r\n( Sim/Ok ou Não/Cancel )");
+                if( ! decisao ) {
                      /***
                     if( document.getElementById(id_inc_pe) ) {
                          document.getElementById(id_inc_pe).style.display="none";
                     }
                     ***/
-                     ////  Desativando ID   
+                     //  Desativando ID   
                      exoc(id_inc_pe,0,"");
-                     return document.getElementById(source).value=valor_anterior;
+                     return document.getElementById(source).value=valor_anterior;  
+                     //
                  }
                  var val = document.getElementById(source).value;
                  var id_inc_pe = "incluindo_"+source;
@@ -781,9 +799,13 @@ function altera_projeto(source,val,string_array) {
                  var m_id_type = frm.elements[i].type;
                  var m_id_title = frm.elements[i].title;
     
- /// alert("cpo#"+i+"  nome="+m_id_name+"  tipo="+m_id_type+"  valor="+frm.elements[i].value+"  m_id_title="+m_id_title)
+/**  
+ *    alert("cpo#"+i+"  nome="+m_id_name+"  tipo="+m_id_type+"  valor="+frm.elements[i].value+"  m_id_title="+m_id_title)
+  */                 
+ 
 
-                  ///  SWITCH
+
+                 //  SWITCH
                  switch (m_id_type) {
                     case "undefined":
                        ///  case "hidden":                 
@@ -854,7 +876,11 @@ function altera_projeto(source,val,string_array) {
              ///  MODIFICANDO
              var n_pos = m_id_name.search(/ncoautor_novo/i);  
 
- ///  alert("LINHA 130 -->>  n_pos =  = "+n_pos+"   <<<---  \r\n campo_nome = "+campo_nome+"  \r\n campo_value = "+campo_value+"  \r\n m_id_name="+m_id_name+" - value="+m_id_value+" - type="+m_id_type+" - m_erro="+m_erro+" msgErro="+m_id_title+" n_coresp="+n_i_coautor)
+/**  
+ *     alert("LINHA 130 -->>  n_pos =  = "+n_pos+"   <<<---  \r\n campo_nome = "+campo_nome+"  \r\n campo_value = "+campo_value+"  \r\n m_id_name="+m_id_name+" - value="+m_id_value+" - type="+m_id_type+" - m_erro="+m_erro+" msgErro="+m_id_title+" n_coresp="+n_i_coautor)
+  */             
+
+
              
              if( n_pos!=-1 ) {
                  m_id_value = trim(document.getElementById(m_id_name).value);
@@ -864,8 +890,8 @@ function altera_projeto(source,val,string_array) {
                     n_coresp_novo[n_i_coautor_novo]=m_id_value;
                     n_i_coautor_novo++;                    
                  }
-             }
-             
+             }  
+             //
              /*   Alterado em 20120412
                   if( m_id_name.toUpperCase()=="ENVIAR" ) {   
              */  
@@ -905,9 +931,14 @@ function altera_projeto(source,val,string_array) {
                     ///  ALTERADO EM 20120712 - n_i_coautor como n_i_coautor_novo
                     var n_i_coautor=n_i_coautor_novo;
                 }
-             }
+             }  
+             //
 
-//// alert("LINHA 130 - m_id_name="+m_id_name+" - value="+m_id_value+" - type="+m_id_type+" - m_erro="+m_erro+" msgErro="+m_id_title+" n_coresp="+n_i_coautor)
+/**
+ *    alert("LINHA 130 - m_id_name="+m_id_name+" - value="+m_id_value+" - type="+m_id_type+" - m_erro="+m_erro+" msgErro="+m_id_title+" n_coresp="+n_i_coautor)
+  */             
+
+
 
              ///  IF quando encontrado Erro
              ///  Quando for campo sem title passar sem erro
@@ -935,20 +966,22 @@ function altera_projeto(source,val,string_array) {
                    exoc("label_msg_erro",1,msg_erro);
                    ///  frm.m_id_name.focus();
                    ///  document.getElementById(m_id_name).focus();
-                    ///   alert("Corrigir: "+m_id_title);
+                    ///   alert("Corrigir: "+m_id_title);   
+                    //
                    return;
+                   //
              }
-             ///
+             //
             campo_nome+=m_id_name+",";  
             campo_value+=m_id_value+",";
             /*   Teste    
-            var testecponv = campo_nome+"\r\n  "+campo_value;
-            alert("LINHA 311 - m_id_name = "+m_id_name+" - m_id_value = "+m_id_value+" -  m_id_type = "+m_id_type+" - m_erro = "+m_erro+"\r\n\r\n"+testecponv)            
-         */   
+                 var testecponv = campo_nome+"\r\n  "+campo_value;
+                alert("LINHA 311 - m_id_name = "+m_id_name+" - m_id_value = "+m_id_value+" -  m_id_type = "+m_id_type+" - m_erro = "+m_erro+"\r\n\r\n"+testecponv)            
+             */   
          } 
-         /// endfor dos campos do SUBMETER
-
-         ///  document.form.elements[i].disabled=true; 
+         // endfor dos campos do SUBMETER  
+         //
+         //  document.form.elements[i].disabled=true; 
          if( m_erro==1 ) {
              return false;
          } else {
@@ -960,19 +993,27 @@ function altera_projeto(source,val,string_array) {
             }
             ///             
 
- /// alert("DENTRO ---->>>  poststr = "+poststr+"   \r\n\r  m_array = "+m_array+"  <<<--- \r\n opcao = "+opcao+" - val = "+val+"  \r\n n_i_coautor = "+n_i_coautor+" - n_i_coautor_novo = "+n_i_coautor_novo+" \r\n - campo_nome = "+campo_nome+" - \r\n campo_value =  "+campo_value)                          
+/**   
+ *    alert("DENTRO ---->>>  poststr = "+poststr+"   \r\n\r  m_array = "+m_array+"  <<<--- \r\n opcao = "+opcao+" - val = "+val+"  \r\n n_i_coautor = "+n_i_coautor+" - n_i_coautor_novo = "+n_i_coautor_novo+" \r\n - campo_nome = "+campo_nome+" - \r\n campo_value =  "+campo_value)                          
+ */
+ 
+
             
-         }
-    }         
-    /*   Aqui eu chamo a class do AJAX */
+         }   
+         //
+    }           
+    //
+    /**   Aqui eu chamo a class do AJAX   */
     var myConn = new XHConn();
         
-    /*  Um alerta informando da não inclus?o da biblioteca - AJAX   */
-    if ( !myConn ) {
+    /**   Um alerta informando da não inclus?o da biblioteca - AJAX   */
+    if ( !myConn ) {  
+        //
         var msgtxt=acentuarAlerts("XMLHTTP/AJAX não disponível. Tente um navegador mais novo ou melhor."); 
         ////  alert("XMLHTTP/AJAX não disponível. Tente um navegador mais novo ou melhor.");
          alert(msgtxt);
-         return false;
+         return false;  
+         //
     }
     //
     //  Serve tanto para o arquivo projeto, anotacao e outros - Cadastrar
@@ -985,10 +1026,15 @@ function altera_projeto(source,val,string_array) {
                        //  Importante ter trim no  oXML.responseText para tirar os espacos
                        var m_dados_recebidos = trim(oXML.responseText);
                        var lnip = m_dados_recebidos.search(/Nenhum|ERRO:/i);
+
+   /**  
+    *     alert("---> projeto_alterar.php/914 -->> opcao = "+opcao+"  <<-- source = "+source+" - val = "+val+" - m_dados_recebidos "+m_dados_recebidos);                                
+    */                    
+
+
    
-   alert("---> projeto_alterar.php/914 -->> opcao = "+opcao+"  <<-- source = "+source+" - val = "+val+" - m_dados_recebidos "+m_dados_recebidos);                                
-   
-                       ///  Caso encontrado:  Nenhum|ERRO:
+                       //
+                       //  Caso encontrado:  Nenhum|ERRO:
                        if( lnip!=-1 ) {
                             if( opcao=="TODOS" || opcao=="BUSCA_PROJ" )  {
                                 /// Separando a mensagem recebida
@@ -1006,14 +1052,20 @@ function altera_projeto(source,val,string_array) {
                             exoc("label_msg_erro",1,m_dados_recebidos); 
                             return;                  
                             ///               
-                       }
+                       }  
+                       //
                        /// if( ( opcao=="COAUTORES" ) ||  ( opcao=="COLABS" ) ) {
                        if( ( opcao=="CORESPONSAVEIS" ) ||  ( opcao=="COLABS" ) ) {                            
                               ///  VERIFICA se retornou ERRO  
-                              var pos = m_dados_recebidos.search(/ERRO|Nenhum/i);
-                              
- ///    alert("---> projeto_alterar.php/939 -->> CORESPONSAVEIS/COLABS  <<<---  "+pos+"  --- opcao = "+opcao+"  <<-- source = "+source+" - val = "+val+"  \r\n\r\n - m_dados_recebidos "+m_dados_recebidos);                                                                       
-                              
+                              var pos = m_dados_recebidos.search(/ERRO|Nenhum/i);    
+
+    /**  
+    *     alert("---> projeto_alterar.php/939 -->> CORESPONSAVEIS/COLABS  <<<---  "+pos+"  --- opcao = "+opcao+"  <<-- source = "+source+" - val = "+val+"  \r\n\r\n - m_dados_recebidos "+m_dados_recebidos);                                                                       
+    */
+
+
+
+                              // 
                               if( pos!=-1 ) {
                                   /***
                                   if( document.getElementById('label_msg_erro') ) {
@@ -1021,23 +1073,26 @@ function altera_projeto(source,val,string_array) {
                                        document.getElementById('label_msg_erro').innerHTML=m_dados_recebidos;                                          
                                   }
                                   ***/
-                                  ///  Ativando ID label_msg_erro mensagem de erro
+                                  //  Ativando ID label_msg_erro mensagem de erro
                                   exoc("label_msg_erro",1,m_dados_recebidos); 
-                                 return;                  
-                                 ///               
-                              } else {
-                                  ///  id=corpo  div central da pagina 
+                                  return;                  
+                                  //               
+                              } else {  
+                                  //
+                                  //  id=corpo  div central da pagina 
                                   if( document.getElementById('corpo') ) {
                                       var stdis=document.getElementById('corpo');
                                       if( stdis.style.display==="none" || stdis.style.display==="" ) {
                                            document.getElementById('corpo').style.display="block";                                          
                                       }    
-                                  }
-                                  ///  document.getElementById(id_inc_pe).innerHTML= oXML.responseText;
-                                  /// Mensagem de dados ID id_inc_pe - ativar
+                                  }  
+                                  //
+                                  /**   document.getElementById(id_inc_pe).innerHTML= oXML.responseText;   */
+                                  // Mensagem de dados ID id_inc_pe - ativar
                                   exoc(id_inc_pe,1,m_dados_recebidos);   
+                                  //
                                   return;
-                                   ///
+                                   //
                               }    
                               //
                        } else if( opcao=="BUSCA_PROJ"  ) {
@@ -1050,36 +1105,44 @@ function altera_projeto(source,val,string_array) {
                                            document.getElementById('label_msg_erro').style.display="block";    
                                            document.getElementById('label_msg_erro').innerHTML=m_dados_recebidos;                                          
                                        }
-                                    ***/
-                                    /// Mensagem de erro ID id_inc_pe - ativar
-                                    exoc("label_msg_erro",1,m_dados_recebidos);   
-                                    ///
+                                  ***/
+                                  // Mensagem de erro ID id_inc_pe - ativar
+                                  exoc("label_msg_erro",1,m_dados_recebidos);   
+                                  //
                               } else {
-                                     // Caso tenha cancelado a Alteracao - LIMPAR
-                                     if( val.toUpperCase()=="LIMPAR" ) {
-                                        //  Voltar para o inicio da Tag Select  id  - selectedindex
-                                        document.getElementById('busca_proj').options[0].selected=true;
-                                        document.getElementById('busca_proj').options[0].selectedIndex=0;
-                                        if( document.getElementById('div_out') ) {
+                                  //
+                                  // Caso tenha cancelado a Alteracao - LIMPAR
+                                  if( val.toUpperCase()=="LIMPAR" ) {  
+                                       // 
+                                       //  Voltar para o inicio da Tag Select  id  - selectedindex
+                                       document.getElementById('busca_proj').options[0].selected=true;
+                                       document.getElementById('busca_proj').options[0].selectedIndex=0;
+                                       if( document.getElementById('div_out') ) {
                                             document.getElementById('div_out').innerHTML="";                                                                  
                                             document.getElementById('div_out').style.display="none";                                        
-                                        }
-                                     } else {
-                                        if( document.getElementById('div_out') ) {
+                                       }
+                                       //
+                                  } else {
+                                      //
+                                      if( document.getElementById('div_out') ) {
                                             document.getElementById('div_out').style.display="block";
                                             document.getElementById('div_out').innerHTML=m_dados_recebidos;
-                                        }
-                                     }
+                                       }
+                                       //
+                                  }
+                                  //
                               } 
                               //
                         } else if( opcao=="TODOS"  ) {
-                                if( document.getElementById('busca_proj') ) {
-                                     document.getElementById('busca_proj').options[0].selected=true;
-                                     document.getElementById('busca_proj').options[0].selectedIndex=0;                   
-                                }
-                                // document.getElementById('div_out').style.display="none";
-                                document.getElementById('div_out').innerHTML=m_dados_recebidos;                
-                                //                           
+                              //
+                              if( document.getElementById('busca_proj') ) {
+                                   document.getElementById('busca_proj').options[0].selected=true;
+                                   document.getElementById('busca_proj').options[0].selectedIndex=0;                   
+                              }
+                              //
+                              // document.getElementById('div_out').style.display="none";
+                              document.getElementById('div_out').innerHTML=m_dados_recebidos;                
+                              //                           
                         } else {
                               //
                               var pos = m_dados_recebidos.search(/ERRO:|CORRIGIR_ERRO:|FALHA:/i);
@@ -1093,9 +1156,14 @@ function altera_projeto(source,val,string_array) {
                                     exoc("div_out",1,m_dados_recebidos);
                                     return;
                               } else {
+                                   //
 
-   alert(" FINAL --->> LINHA/1097  -->>  opcao = "+opcao+"  --- source = "+source+" - val = "+val+" \r\n -->> m_dados_recebidos = "+m_dados_recebidos);
+/**  
+ *     alert(" FINAL --->> LINHA/1097  -->>  opcao = "+opcao+"  --- source = "+source+" - val = "+val+" \r\n -->> m_dados_recebidos = "+m_dados_recebidos); 
+ */
 
+
+                                  // 
                                   if( opcao=="SUBMETER" ) {
                                         //
                                        document.getElementById('label_msg_erro').style.display="block";    
@@ -1103,8 +1171,9 @@ function altera_projeto(source,val,string_array) {
                                        if( document.getElementById('div_form') ) {
                                            document.getElementById('div_form').style.display="none";  
                                            if( document.getElementById('div_out') ) document.getElementById('div_out').style.display="none";  
-                                       }                                            
-                                       ///  Recebendo o numprojeto e o num do autor
+                                       }          
+                                       //                                  
+                                       //  Recebendo o numprojeto e o num do autor
                                        var test_array = m_dados_recebidos.split("falta_arquivo_pdf");
                                        if( test_array.length>1 ) {
                                             m_dados_recebidos=test_array[0];
@@ -1115,30 +1184,35 @@ function altera_projeto(source,val,string_array) {
                                             //  Nome do Arquivo em PDF - campo relatproj
                                             var arquivo_pdf = n_co_autor[2];
                                             /* 
-                                          if(  n_co_autor.length>2 ) {
-                                               //  ID da pagina anotacao_cadastrar.php
-                                               if( document.getElementById('anotacao_numero') ) {
-                                                  document.getElementById('anotacao_numero').value=n_co_autor[2];                                               
-                                               }  
-                                          }
-                                          */
+                                            if(  n_co_autor.length>2 ) {
+                                                 //  ID da pagina anotacao_cadastrar.php
+                                                 if( document.getElementById('anotacao_numero') ) {
+                                                    document.getElementById('anotacao_numero').value=n_co_autor[2];                                               
+                                                 }  
+                                            }
+                                           */
                                        } else {
                                             m_dados_recebidos=test_array[0];  
                                        } 
-                                       document.getElementById('label_msg_erro').innerHTML=m_dados_recebidos;
-                                       /// Verificar pra nao acusar erro
+                                       document.getElementById('label_msg_erro').innerHTML=m_dados_recebidos;  
+                                       //
+                                       // Verificar pra nao acusar erro
                                        if( document.getElementById('arq_link') ) {
                                            document.getElementById('arq_link').style.display="block";        
                                        }
-                                       ///  document.getElementById('div_form').innerHTML=m_dados_recebidos;
+                                       //  document.getElementById('div_form').innerHTML=m_dados_recebidos;  
+                                       //
                                   } else if( opcao.search(/TODOS|TODAS/i)!=-1 ) {
-                                         if( document.getElementById('busca_proj') ) {
+                                       //
+                                       if( document.getElementById('busca_proj') ) {
+                                             //
                                              var melem=document.getElementById('busca_proj');
                                              melem.options[0].selected=true;
                                              melem.options[0].selectedIndex=0;                   
-                                         }
-                                        ////  document.getElementById('label_msg_erro').style.display="block";    
-                                       /// document.getElementById('div_out').style.display="none";
+                                        }  
+                                        //
+                                        //  document.getElementById('label_msg_erro').style.display="block";    
+                                        // document.getElementById('div_out').style.display="none";
                                         document.getElementById('div_out').innerHTML=srv_ret;                
                                   } else {
                                       if( document.getElementById('corpo') ) document.getElementById('corpo').innerHTML=oXML.responseText;   
@@ -1206,17 +1280,23 @@ function n_coresponsaveis(field,event) {
                 os valores 48 e 57 da tabela referida. Ent?o, caso os valores 
                 não estejam(!) neste intervalo, a fun??o retorna falso para quem
                 a chamou.  Menos keyCode igual 13  */
-               document.getElementById(field.id).value="";
-               alert("Apenas N?MEROS s?o aceitos!");
+               document.getElementById(field.id).value="";  
+               //
+               alert("Apenas N?MEROS s?o aceitos!");   
+               //
                field.focus();
-               field.select();
-               return false;
+               field.select(); 
+               //
+               return false;  
+               //
            }
+           //
         }
         if(  tecla==13  ||  tecla==9  ) {
             alert(" ENTER OU TAB - field  = "+field +" - value = "+value+" - tecla = "+tecla)
             return;
-        }
+        }  
+        //
 }
 /**********  Final -   Numero de coautores - enviar para cria-los  ****************/
 ///
@@ -1245,7 +1325,8 @@ function verificar_datas(dtinicial_nome, dtfinal_nome, dtInicial, dtFinal) {
     var dtini = dtInicial;
     var dtfim = dtFinal;
     
-    if((dtini == '') && (dtfim == '')) {
+    if((dtini == '') && (dtfim == '')) {  
+        //
         // alert('Complete os Campos.');
         //  campos.inicial.focus();
         ///  return false;
@@ -1278,13 +1359,16 @@ function verificar_datas(dtinicial_nome, dtfinal_nome, dtInicial, dtFinal) {
                      
     datFim.setMonth(datFim.getMonth() - 1); 
 
-    if(datInicio <= datFim){
+    if(datInicio <= datFim) {  
+        //
          // alert('Cadastro Completo!');
         m_erro = 0;
         return m_erro;
         //  return true;
-    } else {
-        alert('ATEN??O: Data Inicial ? MAIOR que Data Final');
+    } else {  
+        //
+        alert('ATEN??O: Data Inicial ? MAIOR que Data Final');  
+        //
         document.getElementById("label_msg_erro").style.display="block";
           document.getElementById("label_msg_erro").innerHTML="";
           msg_erro = '<p class="texto_normal" style="color: #000; text-align: center;">ERRO:&nbsp;<span style="color: #FF0000;">';
@@ -1490,11 +1574,13 @@ if( ( $_SESSION["permit_pa"]>$array_pa['super']  and $_SESSION["permit_pa"]<=$ar
             var filename = upload_field.value;
             /* Checking file type */
              var merro=0;
-             if( filename.search(re_text)==-1)  {
-                  ///  alert("File does not have text(txt, xml, zip) extension");
+             if( filename.search(re_text)==-1)  {  
+                  //
+                  //  alert("File does not have text(txt, xml, zip) extension");
                   alert("ERRO: Esse arquivo não tem formato PDF");
-                  ///  upload_field.form.reset();
-                   merro=1;
+                  //  upload_field.form.reset();
+                  merro=1;
+                  //
              }  else {
                  var n = filename.search(/[%*/$#@&]/);
                  if( n!=-1)  {
