@@ -9,26 +9,30 @@ ob_start(); /* Evitando warning */
 if(!isset($_SESSION)) {
    session_start();
 }
-/// set IE read from page only not read from cache
-///  header ("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
-header("Last-Modified: " . gmdate("D, d M Y H:i:s") . " GMT");
-header("Cache-Control","no-store, no-cache, must-revalidate");
-header("Cache-Control","post-check=0, pre-check=0");
-header("Pragma", "no-cache");
-
-///  header("content-type: application/x-javascript; charset=tis-620");
-///  header("content-type: application/x-javascript; charset=iso-8859-1");
-header("Content-Type: text/html; charset=ISO-8859-1",true);
-//  Melhor setlocale para acentuacao - strtoupper, strtolower, etc...
-setlocale(LC_ALL, "pt_BR", "pt_BR.iso-8859-1", "pt_BR.utf-8");
-
-///  IMPORTANTE:  Declarando em PHP - charset UTF-8
-header('Content-type: text/html; charset=utf-8');
+//
+// set IE read from page only not read from cache
+//  header ("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
+header("Last-Modified: " . gmdate("D, d M Y H:i:s") . " GMT"); // sempre modificada
+header("Pragma: no-cache"); // HTTP/1.0
+header("Cache: no-cache");
+//  header("Cache-Control: no-cache, must-revalidate"); // HTTP/1.1
+// For?a a recarregamento do site toda vez que o navegador entrar na p?gina
+//  header("http-equiv='Cache-Control' content='no-store, no-cache, must-revalidate'");   
+header("Cache-Control: no-store, no-cache, must-revalidate");
+/// IMPORTANTE: para acentuacao php
+header("Content-type: text/html; charset=utf-8");
+//
+//  header("Cache-Control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0")
+//   Colocar as datas do Cadastro do Usuario e a validade
+date_default_timezone_set('America/Sao_Paulo');
 ///
-/// extract: Importa vari?veis para a tabela de s?mbolos a partir de um array 
+ini_set('default_charset','UTF-8');
+//
+//  $_POST = array_map(utf8_decode, $_POST);
+///  extract: Importa variáveis para a tabela de símbolos a partir de um array 
 extract($_POST, EXTR_OVERWRITE);  
-///
-////  Mensagens para enviar
+//
+///  Mensagens para enviar
 $msg_erro = "<span class='texto_normal' style='color: #000; text-align: center; ' >";
 $msg_erro .= "ERRO:&nbsp;<span style='color: #FF0000; text-align: center; ' >";
 
@@ -36,10 +40,10 @@ $msg_ok = "<span class='texto_normal' style='color: #000; text-align: center;' >
 $msg_ok .= "<span style='color: #FF0000; padding: 4px;' >";
 
 $msg_final="</span></span>";
-/// Final - Mensagens para enviar 
+// Final - Mensagens para enviar 
 
-
-///  Verificando SESSION incluir_arq
+//
+//  Verificando SESSION incluir_arq
 if( ! isset($_SESSION["incluir_arq"]) ) {
      $msg_erro .= mb_convert_encoding("Sessão incluir_arq não está ativa.", 'ISO-8859-1', 'UTF-8').$msg_final;  
      echo $msg_erro;
@@ -79,14 +83,26 @@ if( isset($_POST['op_selcpoval']) ) {
 } else if( ! isset($_POST['op_selcpoval']) ) {
    $op_selcpoval="" ;  
 } 
-///
-/// Conectando
+//
+// Conectando
 $elemento=5; $elemento2=6;
-////  include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");     
-include("php_include/ajax/includes/conectar.php");     
-require_once("php_include/ajax/includes/tabela_pa.php");
+//  include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");     
+//  include("php_include/ajax/includes/conectar.php");          
+require("{$incluir_arq}includes/conectar.php");  
+//
+/**  Conexao/Mysqli   */
+$conex = $_SESSION["conex"];
+//
+//   require_once("php_include/ajax/includes/tabela_pa.php");
+include_once("{$_SESSION["incluir_arq"]}includes/tabela_pa.php");
+//
 if( isset($_SESSION["array_pa"]) ) $array_pa=$_SESSION["array_pa"];        
-///
+//
+
+echo "ERRO: srv_alteraranotacao/102   -->>  count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
 //  INCLUINDO CLASS - 
 require_once("{$incluir_arq}includes/autoload_class.php");  
 $funcoes=new funcoes();

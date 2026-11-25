@@ -101,77 +101,71 @@ $estilocss = $_SESSION["estilocss"];
 //
 if( ! isset($_SESSION["relatproj_orig"]) ) $_SESSION["relatproj_orig"]="";  
 //
+//
 //  fileframe - tag iframe  type hidden
 if( isset($_POST['fileframe']) ) {
-   /**   
-   * $_SESSION["div_form"]="none";
-   * $_SESSION["msg_upload"] .= $msg_erro."PASSOU POR AQUI - 1 - {$_SESSION["relatproj_orig"]} - 2 - {$_FILES['relatproj']['tmp_name']} ";
-   *  $_SESSION["msg_upload"] .=$msg_erro_final;                  
-   *  break;
-   */
-   include("{$_SESSION["incluir_arq"]}includes/functions.php");
+    //
+   //  include("{$_SESSION["incluir_arq"]}includes/functions.php");
+   require_once("{$_SESSION["incluir_arq"]}includes/functions.php");
    //
+
+
+   
    //  NOME TEMPORARIO NO SERVIDOR
    if( isset($_FILES['relatproj']['tmp_name']) ) {
           //
-          $_SESSION["result"]='OK'; 
+          $_SESSION["result"]='OK';
           $erros="";
           $_SESSION["display_arq"]='block';
           /**   Conjunto de arquivos - ver tamanho total dos arquivos   ***/
-          $tam_total_arqs=0; $files_array= array(); 
-          $conta_arquivos = count($_FILES['relatproj']['tmp_name']);    
+          $tam_total_arqs=0; $files_array= array(); $files_size= array();
+          $files_date= array(); $files_type = array();
+          // $conta_arquivos = count($_FILES['relatproj']['tmp_name']);
+          $tmp_name       = $_FILES['relatproj']['tmp_name'] ?? null;
+          $conta_arquivos = is_array($tmp_name) ? count($tmp_name) : (isset($tmp_name) ? 1 : 0);
           //
-          //  Verificando se existe diretorio
           $msg_erro =  "<p "
                    ." style='text-align: center; font-size: small; font-family: Verdana, Arial, Helvetica, sans-serif, Times, Georgia; font-weight:bolder;' >";
           $msg_erro_final = "</p>";
           //
-          //  Verifica se houve Falha/Erro
           if( intval($conta_arquivos)<1 ) {
                $_SESSION["msg_upload"] = $msg_erro."ERRO: Falta INDICAR o arquivo.".$msg_erro_final;
-               $_SESSION["result"]='FALSE'; 
+               $_SESSION["result"]='FALSE';
                $erros="ERRO";
           }
           //
-          //    Esse For abaixo para acrescentar diretorios caso nao tenha  --- 20180921
-          //  if ( $tamanho_dir[0]<1  or  !file_exists($_SESSION["dir"]) ) {  ///  Tem que ser maior que 8 bytes
+          /**    Esse For abaixo para acrescentar diretorios caso nao tenha  --- 20180921  */
           for( $n=1; $n<3 ; $n++ ) {
                //
                if( intval($n)==1 ) $_SESSION["dir"] ="{$_SESSION["incluir_arq"]}doctos_img/A".$_POST["autor_cod"];
-               if( intval($n)==2 ) $_SESSION["dir"] .= "/projeto/";       
+               if( intval($n)==2 ) $_SESSION["dir"] .= "/projeto/";
                if(  !file_exists($_SESSION["dir"]) ) {  ///  Verificando dir e sub-dir
                     $r = mkdir($_SESSION["dir"],0755);
                     if( $r===false ) {
-                         ///  echo  $msg_erro;
                          $_SESSION["msg_upload"] = $msg_erro."Erro ao tentar criar diret&oacute;rio".$msg_erro_final;
-                         ///  die("Erro ao tentar criar diret&oacute;rio");
                          $_SESSION["result"]='FALSE';  $erros='ERRO';
                     } else {
-                         chmod($_SESSION["dir"],0755);                                                   
+                         chmod($_SESSION["dir"],0755);
                     }
                }
-          }   
+          }
+          /**   Final - for( $n=1; $n<3 ; $n++ ) {  */
           //
-          /// tamanho em bytes do diretorio
-          $tamanho_dir = shell_exec("/usr/bin/du  ".$_SESSION["dir"]);  
-          $tamanho_dir = explode("/",$tamanho_dir);
+          // tamanho em bytes do diretorio   (CORRIGIDO: escapeshellarg + -sb)
+          $du_out = shell_exec("/usr/bin/du -sb " . escapeshellarg($_SESSION["dir"]) . " 2>/dev/null");
+          $tamanho_dir = array( (int) explode("\t", trim((string)$du_out))[0] );
+          //
           if( intval($conta_arquivos)>1 ) {
-              for($i=0; $i < $conta_arquivos  ;$i++) $tam_total_arqs += $_FILES["relatproj"]["size"][$i];   
+              for($i=0; $i < $conta_arquivos  ;$i++) $tam_total_arqs += $_FILES["relatproj"]["size"][$i];
           } else {
-              $tam_total_arqs = $_FILES["relatproj"]["size"];   
+              $tam_total_arqs = $_FILES["relatproj"]["size"];
           }
           ///
           $total_dir_arq = $tamanho_dir[0]+$tam_total_arqs;
-          /***   o tamanho maximo no arquivo configurado no  php.ini 
-                $ini_max = str_replace('M', '', ini_get('upload_max_filesize'));
-                 $upload_max = ($ini_max * 1024)*1000000;
-          
-              an array to hold messages
-               $messages=array(); 
-          */
-          $files_size= array(); $files_date= array();    
-         /*** check if a file has been submitted ***/  
-          if( $_SESSION["result"]=='OK' )  {
+          //
+          /*** check if a file has been submitted ***/
+          if( $_SESSION["result"]=='OK' )  {  
+               //
                /***  tamanho maximo do arquivo admitido em bytes   ***/
                $max_file_size = 524288000; /// bytes - B
                $espaco_em_disco = $max_file_size-$tamanho_dir[0];
@@ -187,119 +181,134 @@ if( isset($_POST['fileframe']) ) {
                   $result_msg= "N&atilde;o tem espa&ccedil;o no disco para esse arquivo. Cancelado\\n";
                   $result_msg .= " espa&ccedil;o disponvel no disco  de ".$espaco_em_disco." $tipo_tamanho\\n";
                   $_SESSION["msg_upload"] = $msg_erro.$result_msg.$msg_erro_final;
-              } 
+              }  
+              //
               /**  loop atraves do conjunto de arquivos  ***/
-              ///  verifica se o arquivo esta no conjunto (array)
-              if( !is_uploaded_file($_FILES["relatproj"]['tmp_name']) ) {
-                    /// $messages[]="Arquivo n&atilde;o armazenado\n"; 
+              ///  verifica se o arquivo esta no conjunto (array) - CORRIGIDO: suporta multiplos
+              $tmp = $_FILES["relatproj"]['tmp_name'];
+              $tmp_ok = is_array($tmp)
+                        ? (count(array_filter($tmp,'is_uploaded_file')) === count($tmp))
+                        : is_uploaded_file($tmp);
+              //
+              if( !$tmp_ok ) {
                     $_SESSION["msg_upload"] = $msg_erro."Arquivo n&atilde;o armazenado\n".$msg_erro_final;
-                    ///  $erros[]='ERRO';
                     $_SESSION["erros"] = $erros='ERRO';
-              } elseif( $_FILES["relatproj"]['tmp_name'] > $max_file_size )  {
-                    /// verifica se o arquivo menor que o tamanho maximo permitido
+              } elseif( isset($_FILES["relatproj"]['size']) && $_FILES["relatproj"]['size'] > $max_file_size )  {
+                    //
+                    // CORRIGIDO: compara size (bytes) e nao tmp_name
                     $_SESSION["msg_upload"]= $msg_erro."O arquivo excedeu o tamanho limite permitido $max_file_size $tipo_tamanho ";
                     $_SESSION["msg_upload"].=$msg_erro_final;
                     $_SESSION["erros"] = $erros = 'ERRO';
                } else {
-                   ///  OCORREU  ERRO NESSA JANELA DO JAVASCRIPT
-                   ///  OCORREU  echo "<p style='text-align: center;'>Aguarde um momento.</p>";
-                   ///  REMOVENDO O ARQUIVO ANTERIOR CASO EXISTA  --- 20180614
+                   //
+                   /**    REMOVENDO O ARQUIVO ANTERIOR CASO EXISTA  --- 20261117   */
                    if( isset($_SESSION["relatproj_orig"]) ) {
                       if( strlen(trim($_SESSION["relatproj_orig"]))>2 ) {
                            $dir_relatproj_orig = "{$_SESSION["dir"]}{$_SESSION["relatproj_orig"]}";
-                           ///                 
-                           if( file_exists(mb_convert_encoding("$dir_relatproj_orig", 'ISO-8859-1', 'UTF-8')) ) {
-                                 //  Removendo o arquivo anterior do Projeto
-                                 unlink( mb_convert_encoding("$dir_relatproj_orig", 'ISO-8859-1', 'UTF-8') );
-                            }
+                           $dir_rel_iso = mb_convert_encoding($dir_relatproj_orig, 'ISO-8859-1', 'UTF-8');
+                           //
+                           if( file_exists($dir_rel_iso) ) {
+                                unlink($dir_rel_iso);
+                           } 
+                           //
                       }
-                   }           
-                   ///
-                   /// COPIA o arquivo para o diretorio especificado
-                   $filename="P".$_POST["nprojexp"]."_".mb_convert_encoding($_FILES["relatproj"]["name"], 'ISO-8859-1', 'UTF-8');
+                      //
+                   }  
+                   /**  Final -  if( isset($_SESSION["relatproj_orig"]) ) {  */
+                   //
+                   // COPIA o arquivo para o diretorio especificado
+                   //  $nome_original = $_FILES["relatproj"]["name"];
+                   $nome_original  = preg_replace('/[ \t\x{A0}]+/u', '_', basename($_FILES["relatproj"]["name"]));
+                   $filename = "P".$_POST["nprojexp"]."_".mb_convert_encoding($nome_original, 'ISO-8859-1', 'UTF-8');
+
+/**  
+ *     echo "ERRO: LINHA/205 -->>  \$tmp_ok = $tmp_ok  -->>  \$tmp_name = $tmp_name    ===>>  ".$_SESSION["relatproj_orig"]
+ *                 ."  <br> \$nome_original  = $nome_original   <<-->>  \$filename = $filename    "; 
+ *   exit(); 
+ */
+
+
+  
                    if( @copy($_FILES["relatproj"]['tmp_name'],$_SESSION["dir"].$filename) )  {
-                         /*** give praise and thanks to the php gods ***/
+                        //
                          $erros='';
-                         $_SESSION["msg_upload"]= $msg_erro."Arquivo: ".$_FILES["relatproj"]["name"].' foi armazenado&nbsp;';
-                          $_SESSION["msg_upload"].=$msg_erro_final;
-                         $files_array[]=$_FILES["relatproj"]["name"];
+                         $_SESSION["msg_upload"]= $msg_erro."Arquivo: ".$nome_original.' foi armazenado&nbsp;';
+                         $_SESSION["msg_upload"].=$msg_erro_final;
+                         $files_array[]=$nome_original;
                          $files_size[]=$_FILES["relatproj"]["size"];
-                         //  filemtime ? Obt?m o tempo de modifica??o do arquivo
                          $files_date[] = date('d/m/Y H:i:s', filemtime($_SESSION["dir"].$filename));
                          $files_type[] = mime_type($filename);
-                        /// Permissao do arquivo
-                        chmod($_SESSION["dir"].$filename,0755);                                    
+                         //
+                        chmod($_SESSION["dir"].$filename,0755);
+                        //
                    } else {
-                        /***  an error message  ***/
-                        $_SESSION["msg_upload"]= $msg_erro.'Armazenamento '.$_FILES["relatproj"]["name"].' FALHA';
+                        //
+                        $_SESSION["msg_upload"]= $msg_erro.'Armazenamento '.$nome_original.' FALHA';
                         $_SESSION["msg_upload"].=$msg_erro_final;
                         $_SESSION["erros"] = $erros = 'ERRO';
                    }
+                   //
                }
-          } 
-          ///  FINAL - IF  \$_SESSION["result"]
+               //
+          }
           ///
           $_SESSION["erros"] = trim($erros);
-          ///   Alterando o nome do arquivo na tabela  projeto
+          //
+
+/**
+ *     echo "ERRO: LINHA/205 -->>  \$tmp_ok = $tmp_ok  -->>  \$tmp_name = $tmp_name    ===>>  ".$_SESSION["relatproj_orig"]
+ *              ."  <br> \$nome_original  =<b> $nome_original  </b>  <<-->>  \$filename = $filename   -->>  \$erros = ".strlen(trim($erros));  
+ *      exit();  
+ */
+   
+
+
+          //   
+          /**  Alterando o nome do arquivo na tabela  projeto - MYSQLI   */
           if( trim($erros)=='' ) {
-              // 
-              /**   extract: Importa variaveis para a tabela de simbolos a partir de um array   */
-              extract($_POST, EXTR_OVERWRITE);  
-              ///   
-              $elemento=5; $elemento2=6;  
-              //  include("php_include/ajax/includes/conectar.php");
-              require("{$incluir_arq}includes/conectar.php");  
               //
-              //  $db_select = mysql_select_db($db_array[$elemento],$lnkcon);
-              $db_select = mysqli_select_db($lnkcon, $db_array[$elemento]);
+              extract($_POST, EXTR_OVERWRITE);
+              ///
+              $elemento=5; $elemento2=6;
+              //
+              //  CORRIGIDO: incluir_arq sem o $ solto
+              require("{$_SESSION["incluir_arq"]}includes/conectar.php");
+              //
+              //  CORRIGIDO: usa a conexao da sessao (nao $lnkcon)
+              $db_select = mysqli_select_db($_SESSION["conex"], $db_array[$elemento]);
               if (!$db_select) {
-                   die("Erro ao selecionar o banco de dados: " . mysqli_error($lnkcon));
+                   die("Erro ao selecionar o banco de dados: " . mysqli_error($_SESSION["conex"]));
               }
               //
-              //  $local_arq0 = $_SESSION["dir"].$filename;
-              $nprojexp = $_POST["nprojexp"]; 
+              $nprojexp = intval($_POST["nprojexp"]);     // CORRIGIDO: cast
               $autor_cod = $_POST["autor_cod"];
-              /***  
+              /***
                  *     IMPORTANTE: alterado em 20180727
                  *         toda parte de acentuacao PHP?MYSQL
-                 *      mysql_db_query - Esta funcao e obsoleta, nao use esta funcao - 
-                         Use mysql_select_db() ou mysqli_query()
-              ***/   
-              ini_set('default_charset','utf8');
-              /***
-                    *    O charset UTF-8  uma recomendacao, 
-                    *    pois cobre quase todos os caracteres e 
-                    *    símbolos do mundo
-              *    mysqli_query("SET NAMES 'utf8'"); 
-              *    mysqli_query('SET character_set_connection=utf8'); 
-              *    mysqli_query('SET character_set_client=utf8'); 
-              *    mysqli_query('SET character_set_results=utf8'); 
-              *    mysql_set_charset('utf8');
-              **/
-              //
-              # IMPORTANTE: define o charset da conexão (servidor + cliente mysqli)
-              mysqli_set_charset($conex, "utf8mb4");
-              //
-              //  $local_arq = mb_convert_encoding($local_arq, 'ISO-8859-1', 'UTF-8'); 
-              //  $local_arq  = html_entity_decode(trim($filename));
-              $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1');   
-              //
-              /****  mysql_db_query - Esta funcao e obsoleta, nao use esta funcao 
-              *          - Use mysql_select_db() ou mysqli_query()
               ***/
+              ini_set('default_charset','utf8');
+              //
+              # IMPORTANTE: define o charset da conexao (servidor + cliente mysqli)
+              # (a 2a chamada com $conex foi REMOVIDA - variavel inexistente)
+              //
+              /**   $local_arq = nome original em UTF-8 (ja convertido so no filesystem)   */
+              //  $local_arq = $nome_original;
+              $local_arq = $filename;
+              //
               ///  Recebendo as sessoes enviadas do arquivo projeto_alterar_ajax.php
-              $cip=""; $autor_cod="";$nprojexp="";
+              $cip="";
               if( isset($_SESSION["cip"]) ) {
                     $cip=$_SESSION["cip"];
               }
-              ///
+              $cip = intval($cip);                        // CORRIGIDO: cast
+              //
               ///  Selecionar os Projetos de acordo com o op??o
               $sqlcmd = "SELECT numprojeto as nprojexp,autor as autor_cod "
                       ."  FROM $bd_2.projeto  WHERE cip=$cip ";
               //
               $result_consult_projeto = mysqli_query($_SESSION["conex"], $sqlcmd);
               if( ! $result_consult_projeto ) {
-                   $_SESSION["msg_upload"]  = $msg_erro.'Armazenamento '.$_FILES["relatproj"]["name"].' FALHA: ';
+                   $_SESSION["msg_upload"]  = $msg_erro.'Armazenamento '.$nome_original.' FALHA: ';
                    $_SESSION["msg_upload"] .= mysqli_error($_SESSION["conex"]).$msg_erro_final;
               } else {
                   ///
@@ -308,7 +317,6 @@ if( isset($_POST['fileframe']) ) {
                   // Caso encontrado o Projeto
                   if( $n_regs == 1 ) {
                       //
-                      ///  Definindo os nomes dos campos recebidos do MYSQL SELECT
                       if( isset($array_nome) ) unset($array_nome);
                       $array_nome = mysqli_fetch_array($result_consult_projeto);
                       foreach( $array_nome as $chave_cpo => $valor_cpo ) {
@@ -316,78 +324,67 @@ if( isset($_POST['fileframe']) ) {
                       }
                   }
                   //
-                  //  Verificando a variavel cip - Codigo da Informacao do Projeto
-                  if( strlen(trim($cip)) > 0 ) {
+                  if( strlen(trim((string)$cip)) > 0 ) {
                        //
-                       //  START a transaction (requer InnoDB; em MyISAM a transacao e ignorada)
                        $n_erro = 0;
                        mysqli_begin_transaction($_SESSION["conex"]);
-                       //   
-                       /**  
-                        *   $success = mysqli_query($_SESSION["conex"],
-                         *  "UPDATE $bd_2.projeto SET relatproj='$local_arq' WHERE numprojeto=$nprojexp and autor=$autor_cod "); 
-                       */
-                       // 
+                       //
                        $proc= "UPDATE $bd_2.projeto SET relatproj=\"$local_arq\"  WHERE cip=$cip ";
                        $success = mysqli_query($_SESSION["conex"], "$proc");
                        //
                        if( ! $success ) {
-                                ///  Ocorreu ERRO
                             $n_erro = 1;
-                            $xtxt='Armazenamento '.$_FILES["relatproj"]["name"].' FALHA';
+                            $xtxt='Armazenamento '.$nome_original.' FALHA';
                             $_SESSION["msg_upload"]  = $msg_erro."$xtxt".mysqli_error($_SESSION["conex"]);
                             $_SESSION["msg_upload"] .= $msg_erro_final;
                             mysqli_rollback($_SESSION["conex"]);
-                            //
                        } else {
                             mysqli_commit($_SESSION["conex"]);
                        }
                        //
-                       // Caso NAO Ocorreu erro
                        if( intval($n_erro) < 1 ) {
                             //
-                            // Charset da conexao (substitui os 4 SET NAMES/character_set_*)
                             mysqli_set_charset($_SESSION["conex"], "utf8mb4");
                             //
                             $proc="SELECT nome from $bd_1.pessoa WHERE codigousp=$autor_cod ";
                             $success = mysqli_query($_SESSION["conex"], "$proc");
                             //
-                            // Verificando se houve erro no Select Tabela pessoa
                             if( ! $success ) {
-                                //
                                 $txtz="Select tabela pessoa -&nbsp;db/mysqli:&nbsp;";
-                                echo $funcoes->mostra_msg_erro("$txtz".mysqli_error($_SESSION["conex"]));  
-                                //
+                                echo $funcoes->mostra_msg_erro("$txtz".mysqli_error($_SESSION["conex"]));
                             } else {
-                                ///  Variavel autor_nome com o nome do usuario/autor
                                 $linha_autor = mysqli_fetch_array($success);
                                 $autor_nome  = trim($linha_autor[0]);
                                 $_SESSION["msg_upload"] .= $msg_erro."Projeto $nprojexp do autor $autor_nome foi alterado.";
                                 $_SESSION["msg_upload"] .= $msg_erro_final;
-                                //
                             }
                             //
                        }
                        ///
-                } else {  
-                    //
-                    $proc='Armazenamento '.$_FILES["relatproj"]["name"].' FALHA. Contate o Administrador';
+                } else {
+                    $proc='Armazenamento '.$nome_original.' FALHA. Contate o Administrador';
                     $_SESSION["msg_upload"]  = $msg_erro."$proc";
                     $_SESSION["msg_upload"] .= $msg_erro_final;
                 }
                 ///
             }
             ///
-          }  
+          }
           //
    } else {
-        /// Ocorreu erro 
+        /** NENHUM ARQUIVO ENCONTRADO  */
         $_SESSION["msg_upload"] .= $msg_erro."Nenhum arquivo Selecionado";
-        $_SESSION["msg_upload"] .= $msg_erro_final;                  
-   }
-} 
-///  FINAL do IF UPLOAD  
-///
+        $_SESSION["msg_upload"] .= $msg_erro_final;
+        //
+   }  
+   //
+
+
+   
+
+}   
+/**  Final - if( isset($_POST['fileframe']) ) {  */
+//
 ?>
 <!DOCTYPE html >
 <html lang="pt-br" >

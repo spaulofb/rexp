@@ -181,8 +181,8 @@ if( $opcao_maiusc=="TODOS" )  {
         $sql_temp = "DROP TABLE IF EXISTS  $table_consultar_anotacao  ";  
         $drop_result = mysqli_query($_SESSION["conex"],$sql_temp); 
         if( ! $drop_result  ) {
-            //  NAO USAR DIE  TEM  FALHA
-            //  die('ERRO: Falha consultando a tabela '.$_SESSION["table_consultar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));         
+            ///  NAO USAR DIE  TEM  FALHA
+            ///  die('ERRO: Falha consultando a tabela '.$_SESSION["table_consultar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));         
             /* $msg_erro .= "Consultando a tabela ".$_SESSION["table_consultar_anotacao"]." - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
             echo $msg_erro; */            
             echo $funcoes->mostra_msg_erro("Removendo a Tabela $table_consultar_anotacao -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));            
@@ -195,9 +195,9 @@ if( $opcao_maiusc=="TODOS" )  {
         ///  Selecionar os usuarios de acordo com o opcao - Criando Tabela Temporaria
         $sqlcmd ="CREATE TABLE  IF NOT EXISTS $table_consultar_anotacao  ";
         ///  Alterado em 20180604  --
-        $sqlcmd .= "SELECT  c.numprojeto, a.numero as nr, a.alteraant as Altera, a.alteradapn as Alterada, "
-                 ." a.titulo as Titulo, b.nome as Autor, c.titulo as projeto_titulo,  "
-                 ." concat($cip,'#',a.numero) as Detalhes, "
+        $sqlcmd .= "SELECT c.numprojeto, a.numero as nr, a.alteraant as Altera, a.cia, "
+                 ."  a.alteradapn as Alterada, a.titulo as Titulo, b.nome as Autor, "
+                 ."  c.titulo as projeto_titulo, concat($cip,'#',a.numero) as Detalhes, "
                  ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as Data, "
                  ." a.relatext as Arquivo, c.autor as projeto_autor,  "
                  ." space(10) as Alterar, space(10) as Excluir "
@@ -208,25 +208,20 @@ if( $opcao_maiusc=="TODOS" )  {
         if( $_SESSION["permit_pa"]==$array_pa['orientador'] )  {
              $where_cond = "  a.projeto=$cip   ";    
         } else {
-             ///  } else   $where_cond = "  a.projeto=".$cip." and a.autor=".$usuario_conectado;            
+             ///  } else   $where_cond = "  a.projeto=".$cip." and a.autor=".$usuario_conectado;
              $where_cond = "  a.projeto=".$cip." and a.autor=".$anotador;         
         }  
         ///
         $sqlcmd .= $where_cond." order by a.numero desc";
         ///  Executando o mysql_query 
         $result_consult_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
-        
-/***        
- echo "ERRO: anotacao_nova_ajax/197  <<-- <b>2</b> --  \$result_consult_anotacao =   $result_consult_anotacao ====  \$opcao_maiusc = $opcao_maiusc -- \$cip = $cip ";
- exit();        
-***/        
-        
-        
         if( ! $result_consult_anotacao ) {
-             /*  $msg_erro .= "Criando a Tabela {$_SESSION["table_consultar_anotacao"]}  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-               echo $msg_erro; */               
-              echo $funcoes->mostra_msg_erro("Criando a tabela $table_consultar_anotacao -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));            
-              exit();        
+             /*  $msg_erro .= "Criando a Tabela {$_SESSION["table_consultar_anotacao"]} 
+                - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
+                 echo $msg_erro; 
+             */               
+             echo $funcoes->mostra_msg_erro("Criando a tabela $table_consultar_anotacao -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));            
+             exit();        
         } 
         ///  Selecionando todos os registros da Tabela temporaria de consulta Anotacoes
         $table_consultar_anotacao=$_SESSION["table_consultar_anotacao"];

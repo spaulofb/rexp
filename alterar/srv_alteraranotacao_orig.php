@@ -763,7 +763,7 @@ if( $opcao_maiusc=="SUBMETER" )  {
      ///  Execute the queries 
      ///  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
      ///   - Use mysql_select_db() ou mysqli_query()
-     mysqli_query("LOCK TABLES $bd_2.anotacao  UPDATE ");
+     true /* LOCK TABLES removido: trava MyISAM invalida/sem UNLOCK */;
      ///  $sqlcmd="UPDATE $bd_2.projeto  (".$_SESSION["campos_nome"].") values(".$_SESSION["campos_valor"].") ";       
      $texto="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
              ." Projeto {$_SESSION["numprojeto"]} do "

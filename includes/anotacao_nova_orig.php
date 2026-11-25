@@ -125,8 +125,8 @@ if( intval($n_erro)>0 ) {
 ///
 $_SESSION["m_horiz"] = $array_projeto;
 ///
-///
-include("{$_SESSION["incluir_arq"]}inicia_conexao.php");
+///  SESSEION para Alterar o Excluir ANotacao
+if( isset($_SESSION["anotacao_cip_altexc"]) ) unset($_SESSION["anotacao_cip_altexc"]); 
 ////
 $usuario_conectado = $_SESSION["usuario_conectado"];
 if( isset($_SESSION["permit_pa"]) ) $permit_pa = $_SESSION["permit_pa"];
@@ -287,17 +287,17 @@ function consulta_mostraanot(idselecproj, idopcao,string_array){
  alert(" anotacao_nova.php/286 ---   ultimos_cpos = "+ ultimos_cpos+"  ---  pagina_local = "+pagina_local+"   \r\n  idselecproj = "+idselecproj+" --  idopcao  =  "+idopcao+" - string_array = "+string_array);  
     
     
-    
+    //// ALterado em 20181023
     if( ultimos_cpos!=-1  ) {
         if( idselecproj.toUpperCase()=="ALTERAR" ) {
              ///  
-             top.location.href=raiz_central+"alterar/anotacao_alterar_nova.php";
+            //// top.location.href=raiz_central+"alterar/anotacao_alterar_nova.php";
+            top.location.href=raiz_central+"alterar/anotacao_alterar.php";
              ///
         } else if( idselecproj.toUpperCase()=="EXCLUIR" ) {
-             
-  //// alert("anotacao_nova.php/85  EXCLUIR -  idselecproj = "+idselecproj+" -- idopcao = "+idopcao+" --  string_array = "+string_array) 
-             
-             top.location.href=raiz_central+"remover/anotacao_remover_nova.php";           
+             ///
+             /// top.location.href=raiz_central+"remover/anotacao_remover_nova.php";           
+             top.location.href=raiz_central+"remover/anotacao_remover.php";           
              ///
         /// } else if( idselecproj.toUpperCase()=="NOVA_ANOTACAO" ) {
         } else if( idselecproj.search(/NOVA|NOVA_ANOTACAO/i)!=-1 ) {
