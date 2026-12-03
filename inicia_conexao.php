@@ -138,9 +138,11 @@ $elemento=5; $elemento2=6;
  *    @require_once('/var/www/cgi-bin/php_include/ajax/includes/class.MySQL.php');
      include('/var/www/cgi-bin/php_include/ajax/includes/class.MySQL.php');
 */
-////  FORMA ADEQUADA:
-////  require_once("php_include/ajax/includes/conectar.php");
-require_once("php_include/ajax/includes/conectar.php");
+//         FORMA ADEQUADA:
+// IMPORTANTE: atualizado em 20261203 
+//  require_once("php_include/ajax/includes/conectar.php");
+require_once("{$incluir_arq}includes/conectar.php");  
+//
 //
 $aval_teste = "Projeto_RExp";
 //  @require_once('/var/www/cgi-bin/php_include/ajax/includes/avaliando_ajax.php');

@@ -65,31 +65,38 @@ if( isset($_SESSION["usuario_conectado"]) ) {
      $anotador = "";
      $usuario_conectado = "";          
 }
-///
+//
+$opcao="" ; 
 if( isset($_POST['grupoanot']) ) {
    $opcao = $_POST['grupoanot'];   
-}  else {
-    if( ! isset($_POST['grupoanot']) ) $opcao="" ;   
 }
-///
+//
+$op_selcpoid="" ;   
 if( isset($_POST['op_selcpoid']) ) {
    $op_selcpoid = $_POST['op_selcpoid'];   
-} else {
-   if( ! isset($_POST['op_selcpoid']) ) $op_selcpoid="" ;   
-}
-///
-if( isset($_POST['op_selcpoval']) ) {
-   $op_selcpoval = $_POST['op_selcpoval'];   
-} else if( ! isset($_POST['op_selcpoval']) ) {
-   $op_selcpoval="" ;  
 } 
 //
-// Conectando
-$elemento=5; $elemento2=6;
+$op_selcpoval="" ;  
+if( isset($_POST['op_selcpoval']) ) {
+   $op_selcpoval = $_POST['op_selcpoval'];   
+}
+//
+/**  IMPORTANTE: atualizado em 20261203   */
+//          Conectando
+//   $elemento=5; $elemento2=6;
 //  include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");     
 //  include("php_include/ajax/includes/conectar.php");          
-require("{$incluir_arq}includes/conectar.php");  
+//    require("{$incluir_arq}includes/conectar.php");  
 //
+
+/***
+*     Caso NAO houve ERRO  
+*      INICIANDO CONEXAO - PRINCIPAL
+***/
+require_once("{$_SESSION["incluir_arq"]}inicia_conexao.php");
+//
+
+
 /**  Conexao/Mysqli   */
 $conex = $_SESSION["conex"];
 //
@@ -98,26 +105,44 @@ include_once("{$_SESSION["incluir_arq"]}includes/tabela_pa.php");
 //
 if( isset($_SESSION["array_pa"]) ) $array_pa=$_SESSION["array_pa"];        
 //
-
-echo "ERRO: srv_alteraranotacao/102   -->>  count \$array_pa  =  <b>".count($array_pa)."</b>";
-exit();
-
-
 //  INCLUINDO CLASS - 
 require_once("{$incluir_arq}includes/autoload_class.php");  
 $funcoes=new funcoes();
-///  
-$opcao_maiusc =strtoupper(trim($opcao)); 
-///  Arquivo da tabela de consulta projeto - Importante
+//  
+function semAcento(string $texto): string
+{
+    $texto = transliterator_transliterate('Any-Latin; Latin-ASCII', $texto);
+    return strtoupper(trim($texto));
+}
+//
+//  $opcao_maiusc =strtoupper(trim($opcao)); 
+$opcao_maiusc =  semAcento("$opcao");
+//
+/**   Arquivo da tabela de consulta projeto - Importante   */
 $arq_tab_altera_anotacao="{$incluir_arq}includes/tabela_altera_anotacao.php";
-///
-if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
-    /// Define o tempo m?ximo de execu??o em 0 para as conex?es lentas
+//
+if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) { 
+    //
+  //  if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR" )  {
+    //
+    /**   Define o tempo m?ximo de execu??o em 0 para as conex?es lentas  */
+    // 
     set_time_limit(0);
-    $post_array = array("grupoanot","val","m_array");
+    $post_array = array("grupoanot","val","m_array");   
+
+
+
+echo  "ERRO: srv_alteraranotacao/112   -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$post_array  =  <b>".count($post_array)."</b>";
+exit();
+
+
+
+
     for( $i=0; $i<count($post_array); $i++ ) {
+        //
         $xyz = $post_array[$i];
-        ///  Verificar strings com simbolos: # ou ,   para transformar em array PHP
+        //
+        /**   Verificar strings com simbolos: # ou ,   para transformar em array PHP   */
         $xyz=="m_array" ? $div_array_por = "#" : $div_array_por = ",";
         if ( isset($_POST[$xyz]) ) {
             $pos1 = stripos(trim($_POST[$xyz]),$div_array_por);
@@ -130,10 +155,11 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
             }
         }
     }    
-    ///  
-    ///  UPLOAD -  do Servidor para maquina local
+    //  
+    //  UPLOAD -  do Servidor para maquina local
     if( $opcao_maiusc=="DESCARREGAR" )  {
-         ///  Projeto
+        //
+        //  Projeto
         $cip=$m_array[2];
         ///  Anotacao
         $n_anotacao=$val;
@@ -417,28 +443,46 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
    ///
 }
 /******  Final  -- if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )   *****/
-///
-///  Botao Busca Projeto
-if( $opcao_maiusc=="BUSCA_PROJ" )  {
-     ///  Verifica se existe ANOTACOES para o PROJETO escolhido
-      $sqlcmd = "SELECT sum(anotacao) as nanotacoes FROM  $bd_2.projeto  "
-                 ." WHERE cip=$val  ";
+//
+//  Botao Busca Projeto
+//  if( $opcao_maiusc=="BUSCA_PROJ" )  {
+if( preg_match('/\A(BUSCA_PROJ)\z/iu', $opcao_maiusc)===1 )  { 
+      //
+      //  Verifica se existe ANOTACOES para o PROJETO escolhido
+      $sqlcmd = "SELECT sum(anotacao) as nanotacoes FROM  $bd_2.projeto  ";
+      $sqlcmd .= " WHERE cip=$val  ";
       $result_consult_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
       if( ! $result_consult_anotacao ) {
-            echo $funcoes->mostra_msg_erro("Selecionando Anotação na tabela  -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));            
-            exit();        
-      } 
-      $nanotacoes=mysql_result($result_consult_anotacao,0,0);     
+           $terr="Selecionando Anotação na tabela  -&nbsp;db/mysqli:&nbsp;";        
+            echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));            
+           exit();        
+      }
+      // 
+      /**  IMPORTANTE: atualizado em 20261203   */
+      //  $nanotacoes=mysql_result($result_consult_anotacao,0,0);     
+      $nanotacoes=mysqli_result($result_consult_anotacao,0,"nanotacoes");     
       if( intval($nanotacoes)<1 ) {
             echo $funcoes->mostra_msg_erro("Nenhuma Anotação desse Projeto.");
       } 
+      //
       exit();        
-      ///
+      //
 }
 /*****   Final - if( $opcao_maiusc=="BUSCA_PROJ" )  *****/
-///
-///  SUBSTITUIR O ANOTADOR PELO ORIENTADOR
-if( $opcao_maiusc=="SUBSTITUIR"  )  {
+//
+//  SUBSTITUIR O ANOTADOR PELO ORIENTADOR
+//  if( $opcao_maiusc=="SUBSTITUIR"  )  {
+if( preg_match('/\A(SUBSTITUIR)\z/iu', $opcao_maiusc)===1 )  {     
+      //
+
+
+
+echo "ERRO: srv_alteraranotacao/474  -->> Substituir  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
      // variaveis que recebidas   grupoanot,val,m_array
      //  SESSAO para salvar o codigousp do Anotador Substituto
      $_SESSION["anotador_substituto_codigousp"]=$m_array;    
@@ -468,9 +512,22 @@ if( $opcao_maiusc=="SUBSTITUIR"  )  {
      exit();    
 }
 /*********  Final - SUBSTITUIR O ANOTADOR PELO ORIENTADOR   ****/
-///
-///  Mostrar todas as anotacoes de um Projeto
-if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
+//
+//  Mostrar todas as anotacoes de um Projeto
+//  if( preg_match("/^TODOS|ordenar/ui",$opcao_maiusc) )  {
+if( preg_match('/^TODOS|ordenar/iu', $opcao_maiusc)===1 )  { 
+            //
+
+
+
+echo "ERRO: srv_alteraranotacao/516  -->> TODOS  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"
+          ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
+
         /*  ANTERIOR SENDO ALTERADA EM 20120229
                     $sqlcmd = "SELECT numero as n, alteraant as altera_n, autor as anotador, data, testemunha1, testemunha2, "
                     ."titulo, relatext as arquivado_em FROM $bd_2.anotacao  ";
@@ -616,20 +673,31 @@ if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
         ////
 }
 /*********  Final -  Mostrar todas as anotacoes de um Projeto   **********/
-///
-///  ANOTACAO ESCOLHIDA -  DETALHES
-if( $opcao_maiusc=="DETALHES" )  {
-    ///  ANOTACAO A VARIAVEL val = array 
+//
+//  ANOTACAO ESCOLHIDA -  DETALHES
+//  if( $opcao_maiusc=="DETALHES" )  {  
+if( preg_match('/\A(DETALHES)\z/iu', $opcao_maiusc)===1 )  {     
+    //
+
+
+
+echo "ERRO: srv_alteraranotacao/675  -->> DETALHES  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+    //
+    //  ANOTACAO A VARIAVEL val = array 
     if( strpos($val,"#")!==false ) $array_proj_anot = explode("#",$val);
     if( isset($array_proj_anot) ) {
-        $cip=$array_proj_anot[0];
-        $anotacao=$array_proj_anot[1];        
+         $cip=$array_proj_anot[0];
+         $anotacao=$array_proj_anot[1];        
     }
-    ///  Selecionando Projeto
+    //
+    //  Selecionando Projeto
      $sqlcmd  = "SELECT a.numprojeto, a.titulo as  titulo_projeto, b.nome as autor_projeto,  "
                 ." concat(substr(a.datainicio,9,2),'/',substr(a.datainicio,6,2),'/',substr(a.datainicio,1,4)) as data_projeto "
                 ." FROM $bd_2.projeto a, $bd_1.pessoa b WHERE a.cip=$cip and a.autor=b.codigousp  ";
-     ///
+     //
      $resultado_projeto = mysqli_query($_SESSION["conex"],$sqlcmd);
      if( ! $resultado_projeto ) {
           /// die("ERRO: Selecionando Projeto: cip = ".$cip." - ".mysqli_error($_SESSION["conex"]));  
@@ -734,10 +802,20 @@ if( $opcao_maiusc=="DETALHES" )  {
      exit();
 }
 /**********   Final -  ANOTACAO ESCOLHIDA -  DETALHES   **********/
-///
-///  RECEBENDO OS DADOS E ALTERANDO A ANOTACAO DO PROJETO - Fase Final
-if( $opcao_maiusc=="SUBMETER" )  {
-      /// 
+//
+//  RECEBENDO OS DADOS E ALTERANDO A ANOTACAO DO PROJETO - Fase Final
+//  if( $opcao_maiusc=="SUBMETER" )  {
+if( preg_match('/\A(SUBMETER)\z/iu', $opcao_maiusc)===1 )  {     
+     // 
+
+
+
+echo "ERRO: srv_alteraranotacao/802  -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
       $m_erro=0;
       if( isset($array_temp) ) unset($array_temp); 
       if( isset($array_t_value) ) unset($array_t_value);
@@ -756,7 +834,7 @@ if( $opcao_maiusc=="SUBMETER" )  {
       mysql_set_charset('utf8');
       $titulo = mb_convert_encoding($titulo, 'UTF-8', 'ISO-8859-1');      
       ///    
-     $result_alt_anot = mysqli_query("SELECT * FROM  $bd_2.anotacao  "
+     $result_alt_anot = mysqli_query($conex,"SELECT * FROM  $bd_2.anotacao  "
                  ." WHERE projeto={$_SESSION["projeto_cip"]} and "
                  ." numero!={$_SESSION["n_anotacao"]} and trim(titulo)=\"$titulo\"   ");
      ///
@@ -842,7 +920,8 @@ if( $opcao_maiusc=="SUBMETER" )  {
          ///
          ///  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
          /// Efetiva a transa??o nos duas tabelas (anotacao e projeto)   
-     }
+     }   
+     //
 }
 #
 ob_end_flush(); 
