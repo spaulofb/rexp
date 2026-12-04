@@ -516,70 +516,66 @@ exit();
 //  Mostrar todas as anotacoes de um Projeto
 //  if( preg_match("/^TODOS|ordenar/ui",$opcao_maiusc) )  {
 if( preg_match('/^TODOS|ordenar/iu', $opcao_maiusc)===1 )  { 
-            //
-
-
-
-echo "ERRO: srv_alteraranotacao/516  -->> TODOS  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"
-          ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
-exit();
-
-
-
-
-
-        /*  ANTERIOR SENDO ALTERADA EM 20120229
-                    $sqlcmd = "SELECT numero as n, alteraant as altera_n, autor as anotador, data, testemunha1, testemunha2, "
-                    ."titulo, relatext as arquivado_em FROM $bd_2.anotacao  ";
-            $where_cond = " WHERE projeto=".$cip." and autor=".$anotador;
-            switch ($opcao) 
-            {
-            case "TODOS":
-                $where_cond .= "";
-                break;
-            default:
-                $where_cond .= "";
-            }
-            //  $sqlcmd .= $where_cond." order by titulo";
-            $sqlcmd .= $where_cond." order by numero";
-            //
-            $result = mysqli_query($_SESSION["conex"],$sqlcmd);
+        //
+        /**   ANTERIOR SENDO ALTERADA EM 20261204
+        *        $sqlcmd = "SELECT numero as n, alteraant as altera_n, autor as anotador, data, testemunha1, testemunha2, "
+        *                    ."titulo, relatext as arquivado_em FROM $bd_2.anotacao  ";
+        *        $where_cond = " WHERE projeto=".$cip." and autor=".$anotador;
+        *        switch ($opcao) 
+        *            {
+        *            case "TODOS":
+        *                $where_cond .= "";
+        *                break;
+        *            default:
+        *                $where_cond .= "";
+        *        }
+        *        //  $sqlcmd .= $where_cond." order by titulo";
+        *        $sqlcmd .= $where_cond." order by numero";
+        *        $result = mysqli_query($_SESSION["conex"],$sqlcmd);
         */
-        /// Criando uma tabela Temporaria para consultar ANOTACOES de um Projeto 
+        //
+        /**   Criando uma tabela Temporaria para consultar ANOTACOES de um Projeto    */
         $table_alterar_anotacao = $_SESSION["table_alterar_anotacao"] = "$bd_2.temp_alterar_anotacao";
-        ///  Removendo uma tabela temporaria  caso exista
+        //
+        /**    Removendo uma tabela temporaria  caso exista   */
         $sql_temp = "DROP TABLE IF EXISTS  $table_alterar_anotacao  ";  
         $drop_result = mysqli_query($_SESSION["conex"],$sql_temp); 
         if( ! $drop_result  ) {
-            //  NAO USAR DIE  TEM  FALHA
-            //  die('ERRO: Falha consultando a tabela '.$_SESSION["table_alterar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));         
-            /* $msg_erro .= "Consultando a tabela ".$_SESSION["table_alterar_anotacao"]." - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-            echo $msg_erro; */
-            echo $funcoes->mostra_msg_erro("&nbsp;Removendo a Tabela $table_alterar_anotacao -&nbsp;db/mysql:&nbsp;"
-                                           .mysqli_error($_SESSION["conex"]));
-            ////                                           
+            //
+            //  NAO USAR DIE  TEM  FALHA  
+            /**   die('ERRO: Falha consultando a tabela '.$_SESSION["table_alterar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));  
+             *   $msg_erro .= "Consultando a tabela ".$_SESSION["table_alterar_anotacao"]." - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
+             *    echo $msg_erro;
+             */
+            $terr="&nbsp;Removendo a Tabela $table_alterar_anotacao -&nbsp;db/mysqli:&nbsp;";
+            echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
             exit();        
+            //
         }
-        ////
+        /**  Final - if( ! $drop_result  ) {   */     
+        //
         $_SESSION["selecionados"]="";
-        /// Numero do CIP - Codigo de Identificacao do Projeto
+        //
+        /**   Numero do CIP - Codigo de Identificacao do Projeto  */
         $alterar=FALSE;
         if( ! isset($cip) ) {
             $alterar=TRUE;
         } elseif( intval($cip)<1 ) {
             $alterar=TRUE;
-        }
-        if( $alterar ) {
-            if( isset($val) ) {
-                $cip=$val;             
-            }  else {
-                 echo $funcoes->mostra_msg_erro(mb_convert_encoding("Variável val não definida corrigir."), 'ISO-8859-1', 'UTF-8');            
-                 exit();        
+        }    
+        //
+        if($alterar) {
+            if (isset($val)) {
+                $cip = $val;
+            } else {
+                $terr="Variável val não definida. Corrigir.";
+                echo $funcoes->mostra_msg_erro("$terr");
+                exit();
             }
         }
-        //// 
-        ///  Selecionar os usuarios de acordo com o op??o
-       //// $sqlcmd ="CREATE TABLE  IF NOT EXISTS ".$_SESSION["table_alterar_anotacao"]."   ";
+        //
+        //  Selecionar os usuarios de acordo com a opcao
+        /**   $sqlcmd ="CREATE TABLE  IF NOT EXISTS ".$_SESSION["table_alterar_anotacao"]." ";  */
         /*  Alterado 2012/07/20
         $sqlcmd .= "SELECT a.numero as nr, a.alteraant as Altera, alteradapn as Alterada, "
                  ." a.titulo as T?tulo, b.nome as Autor, c.titulo as projeto_titulo,  "
@@ -596,25 +592,24 @@ exit();
                  ." a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
                  ." WHERE a.autor=b.codigousp and  c.cip=$cip and ";
         ****/         
-        /// Contador de linhas - resultado do Select/Mysql
-        mysqli_query("SET @xnr:=0");
+        //
+        // Contador de linhas - resultado do Select/Mysql
+        mysqli_query($_SESSION["conex"], "SET @xnr:=0");
         $sqlcmd ="CREATE TABLE  IF NOT EXISTS $table_alterar_anotacao  ";
-        $sqlcmd .= "SELECT @xnr:=@xnr+1 as nr, a.numero as NA, a.titulo as titulo, "
-                 ."  b.nome as Autor, c.titulo as projeto_titulo,  "
-                 ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data, "
-                 ." concat($cip,'#',a.numero) as Detalhes, "
-                 ." a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
-                 ." WHERE a.autor=b.codigousp and  c.cip=$cip and ";
-         ///        
-        ///  if( $_SESSION["permit_pa"]==$_SESSION['array_usuarios']['orientador'] )  {
+        $sqlcmd .= "SELECT @xnr:=@xnr+1 as nr, a.numero as NA, a.titulo as titulo, ";
+        $sqlcmd .="  b.nome as Autor, c.titulo as projeto_titulo,  ";
+        $sqlcmd .=" concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data, ";
+        $sqlcmd .=" concat($cip,'#',a.numero) as Detalhes, ";
+        $sqlcmd .=" a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c ";
+        $sqlcmd .=" WHERE a.autor=b.codigousp and  c.cip=$cip and ";
+        //        
         if( $_SESSION["permit_pa"]==$array_pa['orientador'] )  {
-                $where_cond = "  a.projeto=$cip   ";    
+            $where_cond = "  a.projeto=$cip   ";    
         } else {
-             ////  } else   $where_cond = "  a.projeto=".$cip." and a.autor=".$usuario_conectado;            
-             $where_cond = "  a.projeto=".$cip." and a.autor=".$anotador;         
+            //
+            $where_cond = "  a.projeto=".$cip." and a.autor=".$anotador;         
         }  
-        ////
-        ///  $sqlcmd .= $where_cond." order by a.numero desc";
+        //
         if( ! isset($m_array) ) {
              $sqlcmd .= $where_cond." order by a.numero desc";            
         } else {
@@ -624,17 +619,18 @@ exit();
                   $sqlcmd .= $where_cond." order by $m_array";               
              }
         }
-        ///
-        ///  Executando Criando uma Tabela Temporaria
+        //
+        //  Executando Criando uma Tabela Temporaria
         $result_consult_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
         if( ! $result_consult_anotacao ) {
-            /*  $msg_erro .= "Consultando a tabela anota&ccedil;&atilde;o  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-               echo $msg_erro;  */               
-             echo $funcoes->mostra_msg_erro("Consultando as Tabelas anota&ccedil;&atilde;o, pessoa e projeto  -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-             exit();        
+             /*  $msg_erro .= "Consultando a tabela anota&ccedil;&atilde;o  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
+                echo $msg_erro;  */               
+             $terr="Consultando as Tabelas anota&ccedil;&atilde;o, pessoa e projeto  -&nbsp;db/mysqli:&nbsp;";   
+              echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
+              exit();        
         }
-        /// 
-        ///  Selecionando todos os registros da Tabela temporaria de consulta Anotacoes
+        // 
+        /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes   */
         $query2 = "SELECT * FROM  $table_alterar_anotacao  ";
         $resultado_outro = mysqli_query($_SESSION["conex"],$query2);                                    
         if( ! $resultado_outro ) {
@@ -642,9 +638,26 @@ exit();
              echo $msg_erro;        */             
              echo $funcoes->mostra_msg_erro("Selecionando as Anota&ccedil;&otilde;es do Projeto -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
              exit();
-        }         
-        ///  Total de registros
-        $_SESSION["total_regs"] = $total_regs = mysqli_num_rows($resultado_outro);
+        }    
+        //     
+        //  Total de registros
+        $total_regs = mysqli_num_rows($resultado_outro);
+        $_SESSION["total_regs"] = $total_regs ; 
+
+
+
+ echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
+            ." \$opcao_maiusc = $opcao_maiusc <<---  "
+             ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
+             ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
+
+
+
         if( intval($total_regs)<1 ) {
             /* $msg_erro .= "&nbsp;Nenhuma Anota&ccedil;&atilde;o para esse Projeto.".$msg_final;
             echo $msg_erro; */            
