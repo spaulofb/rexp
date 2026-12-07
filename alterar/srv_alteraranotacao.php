@@ -95,8 +95,6 @@ if( isset($_POST['op_selcpoval']) ) {
 ***/
 require_once("{$_SESSION["incluir_arq"]}inicia_conexao.php");
 //
-
-
 /**  Conexao/Mysqli   */
 $conex = $_SESSION["conex"];
 //
@@ -132,7 +130,8 @@ if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) {
 
 
 
-echo  "ERRO: srv_alteraranotacao/112   -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$post_array  =  <b>".count($post_array)."</b>";
+echo  "ERRO: srv_alteraranotacao/112   -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"  
+      ."  --->>>     count \$post_array  =  <b>".count($post_array)."</b>";
 exit();
 
 
@@ -630,62 +629,83 @@ if( preg_match('/^TODOS|ordenar/iu', $opcao_maiusc)===1 )  {
               exit();        
         }
         // 
-        /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes   */
+        /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes 
+         *     IMPORTANTE:  mysqli_set_charset palavras com acento
+        */
+        mysqli_set_charset($conex, "utf8mb4");
+        //
         $query2 = "SELECT * FROM  $table_alterar_anotacao  ";
         $resultado_outro = mysqli_query($_SESSION["conex"],$query2);                                    
         if( ! $resultado_outro ) {
              /*  $msg_erro .= "Selecionando as Anota&ccedil;&otilde;es do Projeto  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-             echo $msg_erro;        */             
-             echo $funcoes->mostra_msg_erro("Selecionando as Anota&ccedil;&otilde;es do Projeto -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
+             echo $msg_erro;        */     
+             $terr="Selecionando as Anota&ccedil;&otilde;es do Projeto -&nbsp;db/mysqli:&nbsp;";        
+             echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
              exit();
         }    
         //     
         //  Total de registros
         $total_regs = mysqli_num_rows($resultado_outro);
         $_SESSION["total_regs"] = $total_regs ; 
-
-
-
- echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
-            ." \$opcao_maiusc = $opcao_maiusc <<---  "
-             ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
-             ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
-exit();
-
-
-
-
-
-
-
         if( intval($total_regs)<1 ) {
             /* $msg_erro .= "&nbsp;Nenhuma Anota&ccedil;&atilde;o para esse Projeto.".$msg_final;
             echo $msg_erro; */            
              echo $funcoes->mostra_msg_erro("Nenhuma Anota&ccedil;&atilde;o para esse Projeto.");
              exit();
         }   
-        ///  Pegando os nomes dos campos do primeiro Select
+        //
+        //  Pegando os nomes dos campos do primeiro Select
         $num_fields=mysqli_num_fields($resultado_outro);  ///  Obtem o numero de campos do resultado
-        $projeto_titulo = mysql_result($resultado_outro,0,"projeto_titulo");
-        $_SESSION["projeto_autor"] = $projeto_autor = mysql_result($resultado_outro,0,"projeto_autor");                         
+        $projeto_titulo = mysqli_result($resultado_outro,0,"projeto_titulo");
+
+
+/**  
+ *    echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
+*            ." -->> \$num_fields = $num_fields <<-->> \$projeto_titulo = $projeto_titulo <<-->>   \$opcao_maiusc = $opcao_maiusc <<---  "
+*             ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
+*             ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+*   exit();
+*/
+ 
+
+
+
+        $projeto_autor = mysqli_result($resultado_outro,0,"projeto_autor");                         
+        $_SESSION["projeto_autor"] = $projeto_autor; 
+        //
         $td_menu = $num_fields+1;   
         $_SESSION['total_regs']==1 ? $lista_usuario=" <b>1</b> Anota&ccedil;&atilde;o " : $lista_usuario="<b>".$_SESSION['total_regs']."</b> Anota&ccedil;&otilde;es ";     
         $_SESSION["titulo"]= "<p class='titulo'  style='text-align: left; margin: 0px 0px 0px 4px; padding: 0px; line-height: normal; '  >";
-        $_SESSION["titulo"].= "Lista de $lista_usuario ".$_SESSION['selecionados']."</p>"; 
+        $_SESSION["titulo"].= "Lista de $lista_usuario ".$_SESSION['selecionados']."</p>";   
+        //
         //  Buscando a pagina para listar os registros        
-        $_SESSION["num_rows"]=$_SESSION["total_regs"];  $_SESSION["name_c_id0"]="codigousp";    
+        $_SESSION["num_rows"]=$_SESSION["total_regs"];  
+        $_SESSION["name_c_id0"]="codigousp";    
+        //
         if( isset($titulo_pag) ) $_SESSION["ucfirst_data"]=$titulo_pag;
         $_SESSION["pagina"]=0;
         $_SESSION["m_function"]="consulta_alteraranot" ;  
-        /// 
+        // 
         $_SESSION["conjunto"]="Anotacao#@=".$usuario_conectado."#@=".$cip;
         $_SESSION["opcoes_lista"] = "{$arq_tab_altera_anotacao}?pagina=";
+
+
+/**
+ *     echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$arq_tab_altera_anotacao = $arq_tab_altera_anotacao <br>  "
+ *          ."   \$projeto_autor = <b>$projeto_autor</b>  \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
+ *         ." -->> \$num_fields = $num_fields <<-->> \$projeto_titulo = $projeto_titulo <<-->>   \$opcao_maiusc = $opcao_maiusc <<---  "
+ *         ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
+ *                      ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>"; 
+ *       exit();
+ */
+   
+
         require_once("{$arq_tab_altera_anotacao}");                      
-        ///
+        //
         exit();
-        ////
+        //
 }
-/*********  Final -  Mostrar todas as anotacoes de um Projeto   **********/
+/*****  Final -  Mostrar todas as anotacoes de um Projeto   ****/
 //
 //  ANOTACAO ESCOLHIDA -  DETALHES
 //  if( $opcao_maiusc=="DETALHES" )  {  
