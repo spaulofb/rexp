@@ -127,116 +127,138 @@ if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) {
     // 
     set_time_limit(0);
     $post_array = array("grupoanot","val","m_array");   
-
-
-
-echo  "ERRO: srv_alteraranotacao/112   -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"  
-      ."  --->>>     count \$post_array  =  <b>".count($post_array)."</b>";
-exit();
-
-
-
-
     for( $i=0; $i<count($post_array); $i++ ) {
         //
         $xyz = $post_array[$i];
         //
         /**   Verificar strings com simbolos: # ou ,   para transformar em array PHP   */
-        $xyz=="m_array" ? $div_array_por = "#" : $div_array_por = ",";
-        if ( isset($_POST[$xyz]) ) {
-            $pos1 = stripos(trim($_POST[$xyz]),$div_array_por);
-            if( $pos1===false ) {
-                ///  $$xyz=trim($_POST[$xyz]);
-                ///   Para acertar a acentuacao - utf8_encode
-                $$xyz = mb_convert_encoding(trim($_POST[$xyz]), 'ISO-8859-1', 'UTF-8'); 
+        if (isset($_POST[$xyz]) && is_string($_POST[$xyz])) {
+            $div_array_por = ($xyz === 'm_array') ? '#' : ',';
+            $raw = trim($_POST[$xyz]);
+
+            // Exemplo: se a entrada chega em UTF-8 e o sistema/banco usa ISO-8859-1:
+            // $raw = mb_convert_encoding($raw, 'ISO-8859-1', 'UTF-8');
+
+            if (stripos($raw, $div_array_por) === false) {
+                $$xyz = $raw;
             } else {
-                 $$xyz = explode($div_array_por,$_POST[$xyz]);   
+                $$xyz = array_map('trim', explode($div_array_por, $raw));
             }
         }
+        //
     }    
+    /**  Final - for( $i=0; $i<count($post_array); $i++ ) { */
     //  
     //  UPLOAD -  do Servidor para maquina local
     if( $opcao_maiusc=="DESCARREGAR" )  {
         //
+        /**   Garanta que $conex seja uma instância válida de mysqli (evite depender de conexão aberta em $_SESSION)  */
+        // 
+        $conex->set_charset("utf8mb4");
         //  Projeto
-        $cip=$m_array[2];
-        ///  Anotacao
-        $n_anotacao=$val;
-        //  Selecionando os dados da Anotacao do Projeto escolhida
-        $sqlcmd0 = "SELECT a.numero, a.alteraant, a.alteradapn, a.autor, "
-                     ." a.titulo as titulo_anotacao, a.testemunha1, a.testemunha2,     "
-                     ." concat($cip,'#',a.numero) as Detalhes, b.nome as Anotador, "
-                     ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as Data, "
-                     ." a.relatext  FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
-                     ." WHERE a.autor=b.codigousp and  a.projeto=$cip and a.numero=$n_anotacao ";
-        ///
-        ///   Executando Select/MySQL
-        ///   Utilizado pelo Mysql/PHP - IMPORTANTE -20180615      
-        /***
-        *    O charset UTF-8  uma recomendacao, 
-        *    pois cobre quase todos os caracteres e 
-        *    símbolos do mundo
-        ***/
-         mysql_set_charset('utf8');
-        ///                         
-        $result_consult_anotacao = mysqli_query($sqlcmd0);
-        if( ! $result_consult_anotacao ) {
-            /* $msg_erro .= "Consultando a tabela anota&ccedil;&atilde;o  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-                echo $msg_erro;  */
-            echo $funcoes->mostra_msg_erro("&nbsp;Consultando a tabela anota&ccedil;&atilde;o  -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-            exit();        
-        } 
-        ///  Definindo os nomes dos campos das Tabelas selecionadas no Mysql - mysql_fetch_array - IMPORTANTE
-        $n_regs = mysqli_num_rows($result_consult_anotacao);
-        if( intval($n_regs)>=1  ) {
-            $array_nome0=mysqli_fetch_array($result_consult_anotacao);
-            foreach( $array_nome0 as $cpo_nome => $cpo_valor ) {
+        $cip = $m_array[2];
+        //  Anotacao
+        $n_anotacao = $val;
+        //
+        /**  Selecionando os dados da Anotacao do Projeto escolhida  */
+        $sql = "
+            SELECT
+                a.numero, a.alteraant, a.alteradapn, a.autor,
+                a.titulo AS titulo_anotacao,
+                a.testemunha1,
+                a.testemunha2,
+                CONCAT(?, '#', a.numero) AS Detalhes,
+                b.nome AS Anotador,
+                DATE_FORMAT(a.data, '%d/%m/%Y') AS Data,
+                a.relatext
+            FROM `{$bd_2}`.anotacao AS a
+            INNER JOIN `{$bd_1}`.pessoa AS b ON a.autor = b.codigousp
+            INNER JOIN `{$bd_2}`.projeto AS c ON a.projeto = c.cip
+            WHERE a.projeto = ?
+            AND a.numero = ?
+        ";
+        $stmt = $conex->prepare($sql);
+        if (!$stmt) {
+            throw new RuntimeException('Erro ao preparar consulta: ' . $conex->error);
+        }
+        $stmt->bind_param('sii', $cip, $cip, $n_anotacao);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        //  $rows = $result->fetch_all(MYSQLI_ASSOC);
+        $rows = $result->fetch_array();
+        $n_regs = $result->num_rows;
+        //
+        //  Verifica variavel 
+        if( intval($n_regs)>0 ) {
+            //
+            //$array_nome0=$result->fetch_array();
+            // foreach( $array_nome0 as $cpo_nome => $cpo_valor ) {
+            foreach( $rows as $cpo_nome => $cpo_valor ) {
                  $$cpo_nome=$cpo_valor;
             }
-            unset($array_nome0);
+            //  unset($array_nome0);
+            unset($rows);
+
+        }  
+        /**  Final - if( intval($n_regs)>0 ) {  */
+        //
+        //  Anotador da Anotacao do Projeto
+        if( isset($autor) ) {
+            $_SESSION["anotador_codigousp"]=$autor;
+        } 
+        //
+        //  Nome do arquivo da Anotacao
+        if( isset($relatext) ) {
+            $_SESSION["arquivado_como"]=$arquivado_como=$relatext;
+        } 
+        //
+        /**  Select/Mysqli - Projeto  */
+        $sqlcmd1 = "SELECT autor as autor_projeto, titulo as projeto_titulo,  
+                  fonterec, fonteprojid, numprojeto FROM $bd_2.projeto 
+                   WHERE cip=?  ";
+        $stmt = $conex->prepare($sqlcmd1);
+        if( !$stmt ) {
+            throw new RuntimeException('Erro ao preparar consulta: '.$conex->error);
         }
-        ///  Anotador da Anotacao do Projeto
-        if( isset($autor) ) $_SESSION["anotador_codigousp"]=$autor;
-        ///  Nome do arquivo da Anotacao
-        if( isset($relatext) ) $_SESSION["arquivado_como"]=$arquivado_como=$relatext;
-        ///
-        $sqlcmd1 = "SELECT autor as autor_projeto, titulo as projeto_titulo,  "
-                  ." fonterec, fonteprojid, numprojeto FROM $bd_2.projeto "
-                  ."  WHERE cip=$cip  ";
-        ///                  
-        $sqlcmd2 = mysqli_query($sqlcmd1);
-        if( ! $sqlcmd2 ) {
-            /* $msg_erro .= "Consultando a tabela projeto - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-            echo $msg_erro;  */
-             echo $funcoes->mostra_msg_erro("&nbsp;Consultando a Tabela projeto -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-             exit();        
-        }
-        // 
-        $autor_projeto=mysql_result($sqlcmd2,0,"autor_projeto");
+        $stmt->bind_param('i', $cip);
+        $stmt->execute();
+        $sqlcmd2 = $stmt->get_result();
+        //
+        //  $autor_projeto=mysql_result($sqlcmd2,0,"autor_projeto");
+        $autor_projeto=mysqli_result($sqlcmd2,0,"autor_projeto");
         $_SESSION["autor_projeto"]=$autor_projeto;
-        $_SESSION["numprojeto"]=mysql_result($sqlcmd2,0,"numprojeto");
-        $projeto_titulo=mysql_result($sqlcmd2,0,"projeto_titulo");
-        $fonterec=mysql_result($sqlcmd2,0,"fonterec");
-        $fonteprojid=mysql_result($sqlcmd2,0,"fonteprojid");   
+        $_SESSION["numprojeto"]=mysqli_result($sqlcmd2,0,"numprojeto");
+        $projeto_titulo=mysqli_result($sqlcmd2,0,"projeto_titulo");
+        $fonterec=mysqli_result($sqlcmd2,0,"fonterec");
+        $fonteprojid=mysqli_result($sqlcmd2,0,"fonteprojid");   
         $_SESSION["projeto_cip"]=$cip;
+        //
         // Numero da Anotacao do Projeto
         if( isset($n_anotacao) ) $_SESSION["n_anotacao"]=$n_anotacao;
         if( isset($relatext) ) $_SESSION["relatext_orig"]=$relatext;    
-        //  PARTES do Titulo do Projeto - dividindo em sete partes - IMPORTANTE
+        //
+        /** IMPORTANTE:  PARTES do Titulo do Projeto - dividindo em sete partes       */
         $partes_antes=6;
         $projeto_titulo_parte="";
-        $palavras_titulo = explode(" ",trim($projeto_titulo));
-        $contador_palavras=count($palavras_titulo);
-        for( $i=0; $i<$contador_palavras; $i++  ) {
-             $projeto_titulo_parte .="{$palavras_titulo[$i]} ";
-             if( $i==$partes_antes and $contador_palavras>$partes_antes  ) {
+        $wordstit = explode(" ",trim($projeto_titulo));
+        $sum_words=count($wordstit);
+        for( $i=0; $i<$sum_words; $i++ ) {  
+             //
+             $projeto_titulo_parte .="{$wordstit[$i]} ";
+             if( $i==$partes_antes and $sum_words>$partes_antes ) {
                   $projeto_titulo_parte=trim($projeto_titulo_parte);
                   $tamanho_campo=strlen($projeto_titulo_parte);
                   if( $tamanho_campo>40  ) $projeto_titulo_parte.="...";
-                  //  $projeto_titulo_parte .="<span style='font-weight: bold;font-size: large;' >...</span>";
-                  break;
+                  /**  
+                   *    $projeto_titulo_parte .="<span style='font-weight: bold;font-size: large;' >...</span>";
+                   */
+                   break;
+                   //
              }
-        }
+             //
+        }   
+        /** Final - for( $i=0; $i<$sum_words; $i++  ) {  */
+        //   
         $titulo_projeto="";
         if( strlen(trim($fonterec))>=1  ) {
             $titulo_projeto.= $fonterec."/";
@@ -245,22 +267,46 @@ exit();
             $titulo_projeto.= $fonteprojid.": ";
         }
         $titulo_projeto .= trim($projeto_titulo_parte);
-        ///
-        $cmdsql= "Select nome as nome_autor_projeto FROM $bd_1.pessoa WHERE codigousp=$autor_projeto  ";
-        $res_cmdsql = mysqli_query($cmdsql);
-        if( ! $res_cmdsql ) {
-            echo $funcoes->mostra_msg_erro("Select Tabela pessoa  campo codigousp -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-            exit();                
-        }
-        $n_registros=mysqli_num_rows($res_cmdsql);
+        //
+        //  Select/Mysqli - Tabela pessoa
+        $cmdsql= "Select 
+                    nome as nome_autor_projeto 
+                    FROM $bd_1.pessoa 
+                    WHERE codigousp=?  ";
+        $stmt=$conex->prepare($cmdsql);
+        if( !$stmt ) {
+            throw new RuntimeException('Erro ao preparar consulta: '.$conex->error);  
+        } 
+        /**  Final - if( !$stmt ) { */
+        //
+        $stmt->bind_param('i',$autor_projeto);
+        $stmt->execute();
+        $res_cmdsql=$stmt->get_result();
+        //
+        //  Nr. de Registros 
+        $n_registros=$res_cmdsql->num_rows;  
+        //
+
+
+        /**
+         *   echo  "ERRO: srv_alteraranotacao/305   -->>  \$autor_projeto = $autor_projeto  -->>  \$n_registros = <strong><b> $n_registros </b></strong> <<--<br>"
+         *             ."   \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"  
+         *                ."  --->>>  \$grupoanot = $grupoanot  ==  \$val = <b>$val</b>  <<-- "
+         *             ." <br> \$_SESSION[numprojeto] = {$_SESSION["numprojeto"]} <-> \$projeto_titulo = $projeto_titulo  <br> "
+         *            ." -->> \$fonterec = $fonterec <->  \$_SESSION[projeto_cip] = {$_SESSION["projeto_cip"]}    ";
+         */
+
+        
+        
         //  Nome do Autor do Projeto dessa Anotacao
         if( $n_registros==1  ) {
-            $_SESSION["nome_autor_projeto"]=mysql_result($res_cmdsql,0,"nome_autor_projeto");    
+            $_SESSION["nome_autor_projeto"]=mysqli_result($res_cmdsql,0,"nome_autor_projeto");    
         }   
         //  Data e Hora de hoje
         $_SESSION["datetime"]=date('Y-m-d H:i:s');
-        ///
-       //// FORM --->>>  accept-charset='utf-8' <<<---  Utilizado pelo Mysql/PHP - IMPORTANTE -20180615      
+        //
+        /**  IMPORTANTE:  FORM --->>>  accept-charset='utf-8' <<<---  Utilizado pelo Mysql/PHP  */
+        // 
     ?>
     <form accept-charset="utf-8"  name="form_alterar_anotacao" id="form_alterar_anotacao"  enctype="multipart/form-data"  method="post" > 
 
@@ -278,12 +324,14 @@ exit();
            </span>
           <input type="hidden" name="autor" id="autor" size="80" maxlength="86" value="<?php echo $usuario_conectado;?>" />
            <?php
+             //
             if( $_SESSION["permit_pa"]==$array_pa['orientador'] ) {
                 if( $autor!=$usuario_conectado ) {
                     echo  "&nbsp;&nbsp;&nbsp;<button  type=\"button\" name=\"substituir\" id=\"substituir\"  class=\"botao3d\"  onClick=\"javascript: consulta_alteraranot('SUBSTITUIR','ANOTADOR',$usuario_conectado);\"  style=\"cursor: pointer; width: 140px; \"  title=\"Substituir Anotador\"  acesskey=\"S\" >";    
                     echo  "Substituir&nbsp;Anotador</button>";
                 }
-            }
+            }  
+            //
            ?>
 
       </div>
@@ -349,21 +397,29 @@ exit();
       </span>
             <!-- Codigo da Testemunha (1) da realizacao  -->
             <?php 
-                /// Select para a Testemunha 1    
-                $result2=mysqli_query("SELECT codigousp,nome,categoria FROM  $bd_1.pessoa order by nome ");
+                //
+                // Select para a Testemunha 1   
+                $proc="SELECT codigousp,nome,categoria FROM  $bd_1.pessoa order by nome ";   
+                $result2=mysqli_query($conex,"$proc");
                 if( ! $result2 ) {
                     /* $msg_erro .= "SELECT Tabela pessoa -  db/mysql: ".mysqli_error($_SESSION["conex"]).$msg_final;
-                    echo $msg_erro;  */
-                    echo $funcoes->mostra_msg_erro("SELECT Tabela pessoa -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));                
+                    echo $msg_erro;  */  
+                    $terr="SELECT Tabela pessoa -&nbsp;db/mysqli:&nbsp;";
+                    echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));                
                     exit();  
-                }
+                }   
+                //
             ?>
-            <select  class="td_select" name="testemunha1" id="testemunha1"  onfocus="javascript: document.getElementById('label_msg_erro').style.display='none';" title="Código da Testemunha (1) da realização" >
+            <select  class="td_select" name="testemunha1" id="testemunha1"  onfocus="document.getElementById('label_msg_erro').style.display='none';" title="Código da Testemunha (1) da realização" >
             <?php
-                 ///  Código da Testemunha (1) da realiza??o 
-                 if( isset($testemunha1) ) $testemunha_selec=$testemunha1;
+                 //
+                 //  Código da Testemunha (1) 
+                 if( isset($testemunha1) ) {
+                      $testemunha_selec=$testemunha1;
+                 } 
                  $testemunhas_result = $result2;
                  include("{$_SESSION["incluir_arq"]}includes/testemunhas.php"); 
+                 //
               ?>
               </select>
               <!-- Final - Codigo da Testemunha (1) -->
@@ -374,24 +430,34 @@ exit();
               <label title="Testemunha (2)" >Testemunha (2):&nbsp;</label>   
           </span>    
             <!-- Codigo da Testemunha (2) da realizacao  -->
-                   <?php 
-                //  mysql_db_query -  essa funcao esta desativada usar mysql_query
-                //  $result=mysql_db_query($db_array[$elemento],"SELECT codigousp,nome,categoria FROM pessoa order by nome ");
-                // Select para a Testemunha 2                
-                $result=mysqli_query("SELECT codigousp,nome,categoria FROM $bd_1.pessoa order by nome ");
-                if( ! $result ) {
-                   /* $msg_erro .= "SELECT Tabela pessoa -  db/mysql: ".mysqli_error($_SESSION["conex"]).$msg_final;
-                    echo $msg_erro;  */
-                    echo $funcoes->mostra_msg_erro("SELECT Tabela pessoa -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));                
-                    exit();  
-                }
+              <?php 
+                 //
+                 //  mysql_db_query -  essa funcao esta desativada usar mysql_query
+                 /**   $result=mysql_db_query($db_array[$elemento],"SELECT codigousp,nome,categoria FROM pessoa order by nome "); */
+                 //  
+                 // Select para a Testemunha 2                
+                 $proc="SELECT codigousp,nome,categoria FROM $bd_1.pessoa order by nome ";
+                 $result=mysqli_query($conex,"$proc");
+                 if( ! $result ) {
+                     /**   $msg_erro .= "SELECT Tabela pessoa -  db/mysql: ".mysqli_error($_SESSION["conex"]).$msg_final;  
+                      *    echo $msg_erro; 
+                     */
+                     $terr="SELECT Tabela pessoa -&nbsp;db/mysqli:&nbsp;";   
+                     echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));                
+                     exit();  
+                }  
+                //
             ?>
             <select name="testemunha2" id="testemunha2" class="td_select" title="Código da Testemunha (2) da realização" >
-            <?php
-                   ///  Código da Testemunha (2) da realiza??o 
-                   if( isset($testemunha2) ) $testemunha_selec=$testemunha2;
-                   $testemunhas_result = $result;
-                   include("{$_SESSION["incluir_arq"]}includes/testemunhas.php"); 
+            <?php  
+                 //
+                 //  Código da Testemunha (2) da realizacao 
+                 if( isset($testemunha2) ) {
+                      $testemunha_selec=$testemunha2; 
+                 } 
+                 $testemunhas_result = $result;
+                 include("{$_SESSION["incluir_arq"]}includes/testemunhas.php"); 
+                 //
               ?>
               </select>
               <!-- Final - Codigo da Testemunha (2) -->
@@ -434,9 +500,10 @@ exit();
              ." \m_array = $m_array - \$m_array[0] = ".$m_array[0]." - \$m_array[1] = ".$m_array[1]." - \$m_array[2] = {$m_array[2]} "
              ."<br> \$n_regs = $n_regs   ";
          echo $msg_erro;
-      **/
+      **/  
+      //
       exit();   
-      ///  
+      //  
    }  
    /// Final  - if( $opcao_maiusc=="DESCARREGAR" )  { 
    ///

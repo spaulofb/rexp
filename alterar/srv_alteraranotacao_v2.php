@@ -1,35 +1,38 @@
 <?php
-//  AJAX da opcao Alterar  - Servidor PHP para mostrar Anotacoes do PROJETO
-//
-//  LAFB&SPFB110908.1151
+///  AJAX da opcao Alterar  - Servidor PHP para alterar Anotacao do PROJETO
+///
+///  LAFB&SPFB110908.1151
 #
 ob_start(); /* Evitando warning */
-//
-//  Verificando se session_start - ativado ou desativado
+///
+///  Verificando se session_start - ativado ou desativado
 if(!isset($_SESSION)) {
    session_start();
 }
+//
 // set IE read from page only not read from cache
 //  header ("Expires: Mon, 26 Jul 1997 05:00:00 GMT");
-header("Last-Modified: " . gmdate("D, d M Y H:i:s") . " GMT");
-header("Cache-Control","no-store, no-cache, must-revalidate");
-header("Cache-Control","post-check=0, pre-check=0");
-header("Pragma", "no-cache");
-
-//  header("content-type: application/x-javascript; charset=tis-620");
-//  header("content-type: application/x-javascript; charset=iso-8859-1");
-header("Content-Type: text/html; charset=ISO-8859-1",true);
-//  Melhor setlocale para acentuacao - strtoupper, strtolower, etc...
-setlocale(LC_ALL, "pt_BR", "pt_BR.iso-8859-1", "pt_BR.utf-8");
-
-///  IMPORTANTE:  Declarando em PHP - charset UTF-8
-header('Content-type: text/html; charset=utf-8');
-
+header("Last-Modified: " . gmdate("D, d M Y H:i:s") . " GMT"); // sempre modificada
+header("Pragma: no-cache"); // HTTP/1.0
+header("Cache: no-cache");
+//  header("Cache-Control: no-cache, must-revalidate"); // HTTP/1.1
+// For?a a recarregamento do site toda vez que o navegador entrar na p?gina
+//  header("http-equiv='Cache-Control' content='no-store, no-cache, must-revalidate'");   
+header("Cache-Control: no-store, no-cache, must-revalidate");
+/// IMPORTANTE: para acentuacao php
+header("Content-type: text/html; charset=utf-8");
+//
+//  header("Cache-Control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0")
+//   Colocar as datas do Cadastro do Usuario e a validade
+date_default_timezone_set('America/Sao_Paulo');
 ///
-/// extract: Importa vari?veis para a tabela de s?mbolos a partir de um array 
+ini_set('default_charset','UTF-8');
+//
+//  $_POST = array_map(utf8_decode, $_POST);
+///  extract: Importa variáveis para a tabela de símbolos a partir de um array 
 extract($_POST, EXTR_OVERWRITE);  
-///
-////  Mensagens para enviar
+//
+///  Mensagens para enviar
 $msg_erro = "<span class='texto_normal' style='color: #000; text-align: center; ' >";
 $msg_erro .= "ERRO:&nbsp;<span style='color: #FF0000; text-align: center; ' >";
 
@@ -37,10 +40,10 @@ $msg_ok = "<span class='texto_normal' style='color: #000; text-align: center;' >
 $msg_ok .= "<span style='color: #FF0000; padding: 4px;' >";
 
 $msg_final="</span></span>";
-/// Final - Mensagens para enviar 
+// Final - Mensagens para enviar 
 
-
-///  Verificando SESSION incluir_arq
+//
+//  Verificando SESSION incluir_arq
 if( ! isset($_SESSION["incluir_arq"]) ) {
      $msg_erro .= mb_convert_encoding("Sessão incluir_arq não está ativa.", 'ISO-8859-1', 'UTF-8').$msg_final;  
      echo $msg_erro;
@@ -52,67 +55,93 @@ $incluir_arq=$_SESSION["incluir_arq"];
 date_default_timezone_set('America/Sao_Paulo');
 $_SESSION["data_de_hoje"]=date("d/m/Y");
 $data_de_hoje = $_SESSION["data_de_hoje"];
-//
-//  Par?metros de controle para esse processo:
+///
+///  Par?metros de controle para esse processo:
 if( isset($_POST['cip']) ) $cip = $_POST['cip'];
 if( isset($_SESSION["usuario_conectado"]) ) {
-   $anotador = $_SESSION["usuario_conectado"];
-   $usuario_conectado = $_SESSION["usuario_conectado"];      
+     $anotador = $_SESSION["usuario_conectado"];
+     $usuario_conectado = $_SESSION["usuario_conectado"];      
 } elseif( ! isset($_SESSION["usuario_conectado"]) ) {
-   $anotador = "";
-   $usuario_conectado = "";          
+     $anotador = "";
+     $usuario_conectado = "";          
 }
-///
+//
+$opcao="" ; 
 if( isset($_POST['grupoanot']) ) {
    $opcao = $_POST['grupoanot'];   
-}  else if( ! isset($_POST['grupoanot']) ) $opcao="" ;
+}
 //
+$op_selcpoid="" ;   
 if( isset($_POST['op_selcpoid']) ) {
    $op_selcpoid = $_POST['op_selcpoid'];   
-} else if( ! isset($_POST['op_selcpoid']) ) $op_selcpoid="" ;
-///
+} 
+//
+$op_selcpoval="" ;  
 if( isset($_POST['op_selcpoval']) ) {
    $op_selcpoval = $_POST['op_selcpoval'];   
-} else if( ! isset($_POST['op_selcpoval']) )  $op_selcpoval="" ;
-/*  Era antes da Class - atualizado 20120807
-$msg_erro = "<span class='texto_normal' style='color: #000; text-align: center; ' >";
-$msg_erro .= "ERRO:&nbsp;<span style='color: #FF0000; text-align: center; ' >";
+}
+//
+/**  IMPORTANTE: atualizado em 20261203   */
+//          Conectando
+//   $elemento=5; $elemento2=6;
+//  include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");     
+//  include("php_include/ajax/includes/conectar.php");          
+//    require("{$incluir_arq}includes/conectar.php");  
+//
 
-$msg_ok = "<span class='texto_normal' style='color: #000; text-align: center;' >";
-$msg_ok .= "<span style='color: #FF0000; padding: 4px;' >";
-
-$msg_final="</span></span>";
-*/
-$elemento=5; $elemento2=6;
-////  include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");     
-include("php_include/ajax/includes/conectar.php");     
-require_once("php_include/ajax/includes/tabela_pa.php");
+/***
+*     Caso NAO houve ERRO  
+*      INICIANDO CONEXAO - PRINCIPAL
+***/
+require_once("{$_SESSION["incluir_arq"]}inicia_conexao.php");
+//
+/**  Conexao/Mysqli   */
+$conex = $_SESSION["conex"];
+//
+//   require_once("php_include/ajax/includes/tabela_pa.php");
+include_once("{$_SESSION["incluir_arq"]}includes/tabela_pa.php");
+//
 if( isset($_SESSION["array_pa"]) ) $array_pa=$_SESSION["array_pa"];        
 //
 //  INCLUINDO CLASS - 
 require_once("{$incluir_arq}includes/autoload_class.php");  
 $funcoes=new funcoes();
-// $funcoes->usuario_pa_nome();
-// $_SESSION["usuario_pa_nome"]=$funcoes->usuario_pa_nome;
-///
-///  Para incluir nas mensagens
-///  include_once("../includes/msg_ok_erro_final.php");
-///   Definindo a variavel usuario para mensagem
-///  $usuario="Orientador"; 
-///  if( $_SESSION["permit_pa"]!=$array_pa['orientador'] ) $usuario="Usu&aacute;rio"; 
-///  
-$opcao_maiusc =strtoupper(trim($opcao)); 
-///  Arquivo da tabela de consulta projeto - importante
+//  
+function semAcento(string $texto): string
+{
+    $texto = transliterator_transliterate('Any-Latin; Latin-ASCII', $texto);
+    return strtoupper(trim($texto));
+}
+//
+//  $opcao_maiusc =strtoupper(trim($opcao)); 
+$opcao_maiusc =  semAcento("$opcao");
+//
+/**   Arquivo da tabela de consulta projeto - Importante   */
 $arq_tab_altera_anotacao="{$incluir_arq}includes/tabela_altera_anotacao.php";
-///
-///
-if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
-    /// Define o tempo m?ximo de execu??o em 0 para as conex?es lentas
+//
+if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) { 
+    //
+  //  if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR" )  {
+    //
+    /**   Define o tempo m?ximo de execu??o em 0 para as conex?es lentas  */
+    // 
     set_time_limit(0);
-    $post_array = array("grupoanot","val","m_array");
+    $post_array = array("grupoanot","val","m_array");   
+
+
+
+echo  "ERRO: srv_alteraranotacao/112   -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<---<br>"  
+      ."  --->>>     count \$post_array  =  <b>".count($post_array)."</b>";
+exit();
+
+
+
+
     for( $i=0; $i<count($post_array); $i++ ) {
+        //
         $xyz = $post_array[$i];
-        //  Verificar strings com simbolos: # ou ,   para transformar em array PHP
+        //
+        /**   Verificar strings com simbolos: # ou ,   para transformar em array PHP   */
         $xyz=="m_array" ? $div_array_por = "#" : $div_array_por = ",";
         if ( isset($_POST[$xyz]) ) {
             $pos1 = stripos(trim($_POST[$xyz]),$div_array_por);
@@ -125,10 +154,11 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
             }
         }
     }    
-    ///  
-    ///  UPLOAD -  do Servidor para maquina local
+    //  
+    //  UPLOAD -  do Servidor para maquina local
     if( $opcao_maiusc=="DESCARREGAR" )  {
-         ///  Projeto
+        //
+        //  Projeto
         $cip=$m_array[2];
         ///  Anotacao
         $n_anotacao=$val;
@@ -140,8 +170,8 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
                      ." a.relatext  FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
                      ." WHERE a.autor=b.codigousp and  a.projeto=$cip and a.numero=$n_anotacao ";
         ///
-        /// Executando Select/MySQL
-        /////   Utilizado pelo Mysql/PHP - IMPORTANTE -20180615      
+        ///   Executando Select/MySQL
+        ///   Utilizado pelo Mysql/PHP - IMPORTANTE -20180615      
         /***
         *    O charset UTF-8  uma recomendacao, 
         *    pois cobre quase todos os caracteres e 
@@ -233,17 +263,17 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
        //// FORM --->>>  accept-charset='utf-8' <<<---  Utilizado pelo Mysql/PHP - IMPORTANTE -20180615      
     ?>
     <form accept-charset="utf-8"  name="form_alterar_anotacao" id="form_alterar_anotacao"  enctype="multipart/form-data"  method="post" > 
-      <table class="table_inicio" cols="<?php echo $cols;?>" align="center"   cellpadding="2"  cellspacing="2" style="font-weight:normal;color: #000000; margin-bottom: 0px; padding-bottom: 0px; "  >
-       <tr style="vertical-align: middle; margin: 1px; padding: 2px;line-height: 10px; height: 30px; " >
-        <td class="td_inicio1" style="vertical-align: middle; text-align: left;margin: 0px; padding:0px;" colspan="<?php echo $cols;?>">
-         <table  style="text-align: left;margin: 0px; padding: 0px; " >
-           <tr style="text-align: left; border: none; margin: 0px; padding: 0px; line-height: 10px; "  >
-          <td  class="td_inicio1" style=" border: none; vertical-align: middle;text-align: left;" colspan="1"  >
-          <label title="Anotador" >Anotador anterior:&nbsp;</label>
-          </td>
-          <td class="td_inicio1" style="height: 20px;  vertical-align: middle; text-align: left; border: none;" colspan="3" >
-            <!-- N. Funcional USP/Matricula - Autor/ANOTADOR -->
-         <span class="td_inicio1" id="anotador_nome"  style=" vertical-align: middle; text-align: left; border:none;  background-color:#FFFFFF; color: #000000;" title='Nome do Anotador' >
+
+<!-- div - ate antes do Cancelar e  Remover -->            
+  <div class="parte_inicial" >
+    
+    
+<!-- ANOTADOR ANTERIOR -->
+      <div class="div_nova" >
+         <span>
+            <label title="Anotador" >Anotador anterior:&nbsp;</label>
+         </span>
+         <span class="span_div_nova" >
                  <?php echo $Anotador;?>
            </span>
           <input type="hidden" name="autor" id="autor" size="80" maxlength="86" value="<?php echo $usuario_conectado;?>" />
@@ -255,46 +285,24 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
                 }
             }
            ?>
-          </td>
-        </tr>
-       </table>
-       </td>
-       </tr>
-       
-       <tr style="margin: 0px; padding: 0px; "  >
-        <td class="td_inicio1" style="text-align: left;margin: 0px; padding: 0px; " colspan="<?php echo $cols;?>"  >
-        <!-- Titulo do Projeto -->
-         <table style="text-align: left;margin: 0px; padding: 0px; border: none; "  >
-        <tr id="tr_coord_proj" style="text-align: left; vertical-align:middle;  color: #000000; border: none; " >
-        <td class="td_inicio1" style="vertical-align: top; text-align: right; color: #000000; border: none;" >
-           <label style="cursor: pointer;text-align: right; color: #000000;"  >
-           <span style="vertical-align: text-top;" >Projeto:</span>&nbsp;</label>
-           </td>
-           <td class="td_inicio1" style="height: 20px;  vertical-align: middle; text-align: left; border: none;" colspan="3" >
-             <!-- Identifica??o do Projeto [Fonte][ProcessoNo.][ - Titulo] -->
-                 <textarea cols="90" rows="3"  name="projeto_titulo" required="required"  disabled="disabled" style="background-color: #FFFFFF; color: #000000;" >
-                     <?php echo nl2br($projeto_titulo);?>
-                 </textarea>         
-             <!-- Final da Num_USP/Nome Responsavel  -->
-            </td>
-           <!-- Final - Titulo do Projeto -->
-        </tr>
-        </table>
-        </td>
-        </tr>
-      </table>
-     
-      <table class="table_inicio" align="center"   cellpadding="1"  cellspacing="1" style=" border: none;  border-left: 1px solid #000000; border-right: 1px solid #000000;  margin: 0; padding: 0; font-weight: normal; color: #000000; "  >
-       <tr id="tr_projeto_autor_nome" class="td_inicio1" style="vertical-align: middle; text-align: justify;  margin: 0px; border: none;"  >
-        <td id="td_projeto_autor_nome" class="td_inicio1" style="vertical-align: middle; text-align: left; border: none;"   >
-           <label >Orientador desse Projeto:&nbsp;</label>
-             <span class='td_inicio1' id="span_proj_autor_nome" style=" vertical-align: middle; text-align: left; border:none;  background-color:#FFFFFF; color: #000000;" >
-                  <?php echo  $_SESSION["nome_autor_projeto"];?>
-             </span>
-       </td>
-       </tr>
-      </table>
-      
+
+      </div>
+   <!-- Final - ANOTADOR ANTERIOR -->
+
+    <!-- Titulo do Projeto -->
+      <div class="div_nova" >
+         <div style="overflow: auto; width: 98%; padding: .3em;">
+             <label class="titulo_pequeno"  style=" vertical-align: top;" >
+                 T&iacute;tulo do Projeto:&nbsp;
+             </label>
+             <textarea rows="3" disabled="disabled"  name="projeto_titulo"  ><?php echo nl2br($projeto_titulo);?></textarea>
+         </div>                    
+      </div>
+   <!-- Final - Titulo do Projeto -->
+    
+
+
+
        <table class="table_inicio" cols="<?php echo $cols;?>" align="center"   cellpadding="2"  cellspacing="2" style="font-weight:normal;color: #000000; "  >
         <tr class="td_inicio1" >
          <td class="td_inicio1"  colspan="2" style="text-align: right; background-color:#FFFFFF; color:#000000;" >Anota&ccedil;&atilde;o#</td>
@@ -308,43 +316,37 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
          <!--  Data da Anotacao  -->
            <td class="td_inicio1" style="text-align: left; color:#000000; vertical-align: middle; "  >&nbsp;Data anterior:&nbsp;<span style="vertical-align: middle; background-color: #FFFFFF; color: #000000; ">&nbsp;<?php echo $Data;?>&nbsp;</span>&nbsp;&nbsp;<img align="middle" src="../imagens/seta1_direita.gif" style="vertical-align: middle;" >&nbsp;&nbsp;Data de hoje:&nbsp;<span style="vertical-align: middle; background-color: #FFFFFF; color: #000000;">&nbsp;<?php echo $_SESSION["data_de_hoje"];?>&nbsp;</span></td>
         </tr>
-        <tr  >     
-         <td class="td_inicio1" colspan="4" >
-          <table style="text-align: left;margin: 0px; padding: 0px;" width="100%"  >
-           <tr style="text-align: left; vertical-align:middle;"  >
-            <!--  Titulo Anotacao -->
-             <td class="td_inicio1" style="vertical-align: top;text-align: left;"  >
-               <label for="titulo"  style="vertical-align: top;"  title="T&iacute;tulo da Anota&ccedil;&atilde;o" >
-                 <span class="asteristico" >*</span>&nbsp;T&iacute;tulo da Anota&ccedil;&atilde;o:&nbsp;
-               </label>
-               <textarea rows="3" cols="90" name="titulo" id="titulo" onKeyPress="javascript: limita_textarea('titulo');"  title="Digitar T&iacute;tulo da Anota&ccedil;&atilde;o" style="vertical-align: top;cursor: pointer; overflow:auto;" onblur="javascript: alinhar_texto(this.id,this.value)"  ><?php  echo $titulo_anotacao;?></textarea>     
-             </td>
-           <!--  FINAL - Titulo Anotacao -->        
-        </tr>    
        </table>
-       
-   <table>
-    <tr>
-     <td>
-     <!-- Arquivo da Anotacao -->
-      <div class="td_inicio1" style="padding: .5em 0 .5em 0;border: 1px solid #000000;"  >
-        <span  style="font-weight: bold; color: #000000;"  >
-           Arquivo da Anota&ccedil;&atilde;o:&nbsp;
-           </span>
-            <!-- Arquivo da Anotacao -->
-         <span style="background-color: #FFFFFF; color: #000000;" >
-           <?php  echo  $arquivado_como;?>
-         </span>           
+
+    <!-- Titulo da Anotacao -->
+      <div class="div_nova" >
+         <div style="overflow: auto; width: 98%; padding: .3em;">
+             <label class="titulo_pequeno"  style=" vertical-align: top;" >
+                  T&iacute;tulo da Anota&ccedil;&atilde;o:&nbsp;
+              </label>
+              <textarea rows="3" cols="90" name="titulo" id="titulo" onKeyPress="javascript: limita_textarea('titulo');"  title="Digitar T&iacute;tulo da Anota&ccedil;&atilde;o" style="vertical-align: top;cursor: pointer; overflow:auto;" onblur="javascript: alinhar_texto(this.id,this.value)"  ><?php  echo $titulo_anotacao;?></textarea>     
+         </div>                    
       </div>
-    </td>
-    </tr>
-    </table>       
-       
-      <table class="table_inicio" align="center"   cellpadding="1"  cellspacing="1" style=" border: none;  border-left: 1px solid #000000; border-right: 1px solid #000000;  margin: 0; padding: 0; font-weight: normal; color: #000000; "  >
-       <tr style="text-align: left;"  >
-         <td  class="td_inicio1" style="text-align: left;" colspan="2"  >
-          <label for="testemunha1"  style="vertical-align:bottom; cursor: pointer;"  title="Código da Testemunha (1) da realiza??o " >Testemunha (1):&nbsp;</label>
-          <br />
+   <!-- Final - Titulo da Anotacao -->
+
+    <!-- Arquivo da Anotacao -->
+    <div class="div_nova" style="margin: .2em 0 .2em 0;" >
+       <span>
+          <label>Arquivo da Anota&ccedil;&atilde;o:&nbsp;</label>
+       </span>
+        <span class="arquivado_como" >
+             <?php echo $arquivado_como;?>
+        </span>           
+    </div>
+    <!-- Final - Arquivo da Anotacao -->    
+    
+   <hr class="hr_new" >    
+
+<!--  TESTEMUNHAS - 1 e 2  -->   
+    <div class="div_nova" >
+      <span>
+      <label title="Testemunha (1)" >Testemunha (1):&nbsp;</label>   
+      </span>
             <!-- Codigo da Testemunha (1) da realizacao  -->
             <?php 
                 /// Select para a Testemunha 1    
@@ -365,13 +367,14 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
               ?>
               </select>
               <!-- Final - Codigo da Testemunha (1) -->
-            </td>
-
-        <td  class="td_inicio1" style="text-align: left;" colspan="2"  >
-          <label for="testemunha2"  style="vertical-align:bottom; cursor: pointer;"  title="Código da Testemunha (2) da realiza??o "  >Testemunha (2):&nbsp;</label>
-          <br />
+       </div>
+       
+       <div class="div_nova" >
+          <span>
+              <label title="Testemunha (2)" >Testemunha (2):&nbsp;</label>   
+          </span>    
             <!-- Codigo da Testemunha (2) da realizacao  -->
-            <?php 
+                   <?php 
                 //  mysql_db_query -  essa funcao esta desativada usar mysql_query
                 //  $result=mysql_db_query($db_array[$elemento],"SELECT codigousp,nome,categoria FROM pessoa order by nome ");
                 // Select para a Testemunha 2                
@@ -392,81 +395,93 @@ if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )  {
               ?>
               </select>
               <!-- Final - Codigo da Testemunha (2) -->
-              <input  type="hidden"  id="data"  name="data"  value="<?php echo $_SESSION["datetime"];?>" />
-             </td>
-           </tr>
-         </table>
-     
+              <input type="hidden" id="data" name="data" value="<?php echo $_SESSION["datetime"];?>"/>
+       </div>
        
-      <table class="table_inicio" cols="<?php echo $cols;?>" align="center"   cellpadding="2"  cellspacing="2" style="font-weight:normal;color: #000000; "  >    
-         <!--  BUTTON - Cancelar e Alterar  --> 
-       <tr align="center" style="border: 2px solid #000000; vertical-align:top;  line-height:0px;" >
-          <td colspan="4" align="CENTER" nowrap style=" padding: 1px; text-align:center; border: none; line-height:0px;">
-             <table border="0" cellpadding="0" cellspacing="0" align="center" style="width: 100%; line-height: 0px; margin:0px; border: none; vertical-align: top; " >
-                <tr style="border: none;">
-                  <!-- Cancelar -->                  
-                  <td  align="CENTER" nowrap style="text-align:center; border:none;" >
-                      <button  type="button" name="cancelar" id="cancelar" 
-                        onClick="javascript: consulta_alteraranot('CANCELAR','LIMPAR');" 
-                         class="botao3d" style="cursor: pointer; width: 120px; " 
-                          title="Cancelar"  acesskey="C"  >    
-                         Cancelar&nbsp;<img src="../imagens/limpar.gif" alt="Cancelar" style="vertical-align:text-bottom;" >
-                      </button>
-                  </td>
-                  <!-- Final - Cancelar -->
-                  <!-- Alterar -->                  
-                   <td  align="center"  style="text-align: center; border:none; ">
-                      <button type="button" name="alterar" id="alterar"  class="botao3d" 
-                        onClick="javascript: consulta_alteraranot('SUBMETER','ANOTACAO',this.form);"  style="cursor: pointer; width: 120px; "  title="Alterar"  acesskey="A" >    
-                         Alterar&nbsp;<img src="../imagens/enviar.gif" alt="Alterar"  style="vertical-align:text-bottom;"  >
-                      </button>
-                   </td>
-                   <!-- Final - Alterar -->
-                </tr>
-                <!--  FINAL - BUTTON - Cancelar e Alterar  -->
-             </table>
-          </td>
-       </tr>
        
-      </table>
-      </form>
-      <?php  
-    /*    
-      $msg_erro .= "  srv_alteraranot.php/53 -- \$numero = $numero - \$autor = $autor - \$grupoanot = $grupoanot -  \$val =  $val  - <br>"
-            ." \m_array = $m_array - \$m_array[0] = ".$m_array[0]." - \$m_array[1] = ".$m_array[1]." - \$m_array[2] = {$m_array[2]} "
-            ."<br> \$n_regs = $n_regs   ";
-      echo $msg_erro;
-      */
+<!-- Final - TESTEMUNHAS - 1 e 2  -->       
       
+ 
+ </div>
+<!-- Final - div - ate antes do Cancelar e  Remover -->  
+      
+
+   <!--  BUTTON - Cancelar e Alterar  -->    
+        <div class="reset_button"  >    
+           <!-- Cancelar -->                  
+            <span>
+               <button  type="button" name="cancelar" id="cancelar"  class="botao3d"   
+                   onClick="javascript: consulta_alteraranot('CANCELAR','LIMPAR');" 
+                  title="Cancelar"  acesskey="C"  >    
+                    Cancelar&nbsp;<img src="../imagens/limpar.gif" alt="Cancelar" >
+               </button>
+           </span>
+           <!-- Final - Cancelar -->
+           <!-- Alterar -->                  
+             <span>
+                 <button type="button" name="alterar" id="alterar"  class="botao3d" 
+                   onClick="javascript: consulta_alteraranot('SUBMETER','ANOTACAO',this.form);"     title="Alterar"  acesskey="A" >    
+                    Alterar&nbsp;<img src="../imagens/enviar.gif" alt="Alterar" >
+                </button>
+             </span>
+            <!-- Final - Alterar -->
+        </div>
+        <!--  FINAL - BUTTON - Cancelar e Alterar  -->
+      </form>
+    <?php  
+     /**    
+         $msg_erro .= "  srv_alteraranot.php/53 -- \$numero = $numero - \$autor = $autor - \$grupoanot = $grupoanot -  \$val =  $val  - <br>"
+             ." \m_array = $m_array - \$m_array[0] = ".$m_array[0]." - \$m_array[1] = ".$m_array[1]." - \$m_array[2] = {$m_array[2]} "
+             ."<br> \$n_regs = $n_regs   ";
+         echo $msg_erro;
+      **/
       exit();   
       ///  
    }  
    /// Final  - if( $opcao_maiusc=="DESCARREGAR" )  { 
    ///
 }
-/*********   Final  -- if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )   *****/
-///
-///  Botao Busca Projeto
-if( $opcao_maiusc=="BUSCA_PROJ" )  {
-     ///  Verifica se existe ANOTACOES para o PROJETO escolhido
-      $sqlcmd = "SELECT sum(anotacao) as nanotacoes FROM  $bd_2.projeto  "
-                 ." WHERE cip=$val  ";
+/******  Final  -- if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )   *****/
+//
+//  Botao Busca Projeto
+//  if( $opcao_maiusc=="BUSCA_PROJ" )  {
+if( preg_match('/\A(BUSCA_PROJ)\z/iu', $opcao_maiusc)===1 )  { 
+      //
+      //  Verifica se existe ANOTACOES para o PROJETO escolhido
+      $sqlcmd = "SELECT sum(anotacao) as nanotacoes FROM  $bd_2.projeto  ";
+      $sqlcmd .= " WHERE cip=$val  ";
       $result_consult_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
       if( ! $result_consult_anotacao ) {
-            echo $funcoes->mostra_msg_erro("Selecionando Anotação na tabela  -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));            
-            exit();        
-      } 
-      $nanotacoes=mysql_result($result_consult_anotacao,0,0);     
+           $terr="Selecionando Anotação na tabela  -&nbsp;db/mysqli:&nbsp;";        
+            echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));            
+           exit();        
+      }
+      // 
+      /**  IMPORTANTE: atualizado em 20261203   */
+      //  $nanotacoes=mysql_result($result_consult_anotacao,0,0);     
+      $nanotacoes=mysqli_result($result_consult_anotacao,0,"nanotacoes");     
       if( intval($nanotacoes)<1 ) {
             echo $funcoes->mostra_msg_erro("Nenhuma Anotação desse Projeto.");
       } 
+      //
       exit();        
-      ///
+      //
 }
 /*****   Final - if( $opcao_maiusc=="BUSCA_PROJ" )  *****/
-///
-///  SUBSTITUIR O ANOTADOR PELO ORIENTADOR
-if( $opcao_maiusc=="SUBSTITUIR"  )  {
+//
+//  SUBSTITUIR O ANOTADOR PELO ORIENTADOR
+//  if( $opcao_maiusc=="SUBSTITUIR"  )  {
+if( preg_match('/\A(SUBSTITUIR)\z/iu', $opcao_maiusc)===1 )  {     
+      //
+
+
+
+echo "ERRO: srv_alteraranotacao/474  -->> Substituir  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
      // variaveis que recebidas   grupoanot,val,m_array
      //  SESSAO para salvar o codigousp do Anotador Substituto
      $_SESSION["anotador_substituto_codigousp"]=$m_array;    
@@ -495,62 +510,71 @@ if( $opcao_maiusc=="SUBSTITUIR"  )  {
      echo $_SESSION["anotador_substituto_codigousp"]."#".$_SESSION["anotador_substituto_nome"];         
      exit();    
 }
+/*********  Final - SUBSTITUIR O ANOTADOR PELO ORIENTADOR   ****/
 //
 //  Mostrar todas as anotacoes de um Projeto
-////  if( $opcao_maiusc=="TODOS" )  {
-if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
-        /*  ANTERIOR SENDO ALTERADA EM 20120229
-                    $sqlcmd = "SELECT numero as n, alteraant as altera_n, autor as anotador, data, testemunha1, testemunha2, "
-                    ."titulo, relatext as arquivado_em FROM $bd_2.anotacao  ";
-            $where_cond = " WHERE projeto=".$cip." and autor=".$anotador;
-            switch ($opcao) 
-            {
-            case "TODOS":
-                $where_cond .= "";
-                break;
-            default:
-                $where_cond .= "";
-            }
-            //  $sqlcmd .= $where_cond." order by titulo";
-            $sqlcmd .= $where_cond." order by numero";
-            //
-            $result = mysqli_query($_SESSION["conex"],$sqlcmd);
+//  if( preg_match("/^TODOS|ordenar/ui",$opcao_maiusc) )  {
+if( preg_match('/^TODOS|ordenar/iu', $opcao_maiusc)===1 )  { 
+        //
+        /**   ANTERIOR SENDO ALTERADA EM 20261204
+        *        $sqlcmd = "SELECT numero as n, alteraant as altera_n, autor as anotador, data, testemunha1, testemunha2, "
+        *                    ."titulo, relatext as arquivado_em FROM $bd_2.anotacao  ";
+        *        $where_cond = " WHERE projeto=".$cip." and autor=".$anotador;
+        *        switch ($opcao) 
+        *            {
+        *            case "TODOS":
+        *                $where_cond .= "";
+        *                break;
+        *            default:
+        *                $where_cond .= "";
+        *        }
+        *        //  $sqlcmd .= $where_cond." order by titulo";
+        *        $sqlcmd .= $where_cond." order by numero";
+        *        $result = mysqli_query($_SESSION["conex"],$sqlcmd);
         */
-        /// Criando uma tabela Temporaria para consultar ANOTACOES de um Projeto 
+        //
+        /**   Criando uma tabela Temporaria para consultar ANOTACOES de um Projeto    */
         $table_alterar_anotacao = $_SESSION["table_alterar_anotacao"] = "$bd_2.temp_alterar_anotacao";
-        ///  Removendo uma tabela temporaria  caso exista
+        //
+        /**    Removendo uma tabela temporaria  caso exista   */
         $sql_temp = "DROP TABLE IF EXISTS  $table_alterar_anotacao  ";  
         $drop_result = mysqli_query($_SESSION["conex"],$sql_temp); 
         if( ! $drop_result  ) {
-            //  NAO USAR DIE  TEM  FALHA
-            //  die('ERRO: Falha consultando a tabela '.$_SESSION["table_alterar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));         
-            /* $msg_erro .= "Consultando a tabela ".$_SESSION["table_alterar_anotacao"]." - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-            echo $msg_erro; */
-            echo $funcoes->mostra_msg_erro("&nbsp;Removendo a Tabela $table_alterar_anotacao -&nbsp;db/mysql:&nbsp;"
-                                           .mysqli_error($_SESSION["conex"]));
-            ////                                           
+            //
+            //  NAO USAR DIE  TEM  FALHA  
+            /**   die('ERRO: Falha consultando a tabela '.$_SESSION["table_alterar_anotacao"].' - '.mysqli_error($_SESSION["conex"]));  
+             *   $msg_erro .= "Consultando a tabela ".$_SESSION["table_alterar_anotacao"]." - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
+             *    echo $msg_erro;
+             */
+            $terr="&nbsp;Removendo a Tabela $table_alterar_anotacao -&nbsp;db/mysqli:&nbsp;";
+            echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
             exit();        
+            //
         }
-        ////
+        /**  Final - if( ! $drop_result  ) {   */     
+        //
         $_SESSION["selecionados"]="";
-        /// Numero do CIP - Codigo de Identificacao do Projeto
+        //
+        /**   Numero do CIP - Codigo de Identificacao do Projeto  */
         $alterar=FALSE;
         if( ! isset($cip) ) {
             $alterar=TRUE;
         } elseif( intval($cip)<1 ) {
             $alterar=TRUE;
-        }
-        if( $alterar ) {
-            if( isset($val) ) {
-                $cip=$val;             
-            }  else {
-                 echo $funcoes->mostra_msg_erro(mb_convert_encoding("Variável val não definida corrigir."), 'ISO-8859-1', 'UTF-8');            
-                 exit();        
+        }    
+        //
+        if($alterar) {
+            if (isset($val)) {
+                $cip = $val;
+            } else {
+                $terr="Variável val não definida. Corrigir.";
+                echo $funcoes->mostra_msg_erro("$terr");
+                exit();
             }
         }
-        //// 
-        ///  Selecionar os usuarios de acordo com o op??o
-       //// $sqlcmd ="CREATE TABLE  IF NOT EXISTS ".$_SESSION["table_alterar_anotacao"]."   ";
+        //
+        //  Selecionar os usuarios de acordo com a opcao
+        /**   $sqlcmd ="CREATE TABLE  IF NOT EXISTS ".$_SESSION["table_alterar_anotacao"]." ";  */
         /*  Alterado 2012/07/20
         $sqlcmd .= "SELECT a.numero as nr, a.alteraant as Altera, alteradapn as Alterada, "
                  ." a.titulo as T?tulo, b.nome as Autor, c.titulo as projeto_titulo,  "
@@ -567,25 +591,24 @@ if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
                  ." a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
                  ." WHERE a.autor=b.codigousp and  c.cip=$cip and ";
         ****/         
-        /// Contador de linhas - resultado do Select/Mysql
-        mysqli_query("SET @xnr:=0");
+        //
+        // Contador de linhas - resultado do Select/Mysql
+        mysqli_query($_SESSION["conex"], "SET @xnr:=0");
         $sqlcmd ="CREATE TABLE  IF NOT EXISTS $table_alterar_anotacao  ";
-        $sqlcmd .= "SELECT @xnr:=@xnr+1 as nr, a.numero as cia, a.titulo as titulo, "
-                 ."  b.nome as Autor, c.titulo as projeto_titulo,  "
-                 ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data, "
-                 ." concat($cip,'#',a.numero) as Detalhes, "
-                 ." a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c "
-                 ." WHERE a.autor=b.codigousp and  c.cip=$cip and ";
-         ///        
-        ///  if( $_SESSION["permit_pa"]==$_SESSION['array_usuarios']['orientador'] )  {
+        $sqlcmd .= "SELECT @xnr:=@xnr+1 as nr, a.numero as NA, a.titulo as titulo, ";
+        $sqlcmd .="  b.nome as Autor, c.titulo as projeto_titulo,  ";
+        $sqlcmd .=" concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data, ";
+        $sqlcmd .=" concat($cip,'#',a.numero) as Detalhes, ";
+        $sqlcmd .=" a.relatext as Arquivo, c.autor as projeto_autor FROM $bd_2.anotacao a, $bd_1.pessoa b, $bd_2.projeto c ";
+        $sqlcmd .=" WHERE a.autor=b.codigousp and  c.cip=$cip and ";
+        //        
         if( $_SESSION["permit_pa"]==$array_pa['orientador'] )  {
-                $where_cond = "  a.projeto=$cip   ";    
+            $where_cond = "  a.projeto=$cip   ";    
         } else {
-             ////  } else   $where_cond = "  a.projeto=".$cip." and a.autor=".$usuario_conectado;            
-             $where_cond = "  a.projeto=".$cip." and a.autor=".$anotador;         
+            //
+            $where_cond = "  a.projeto=".$cip." and a.autor=".$anotador;         
         }  
-        ////
-        ///  $sqlcmd .= $where_cond." order by a.numero desc";
+        //
         if( ! isset($m_array) ) {
              $sqlcmd .= $where_cond." order by a.numero desc";            
         } else {
@@ -595,69 +618,119 @@ if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
                   $sqlcmd .= $where_cond." order by $m_array";               
              }
         }
-        ///
-        ///  Executando Criando uma Tabela Temporaria
+        //
+        //  Executando Criando uma Tabela Temporaria
         $result_consult_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
         if( ! $result_consult_anotacao ) {
-            /*  $msg_erro .= "Consultando a tabela anota&ccedil;&atilde;o  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-               echo $msg_erro;  */               
-             echo $funcoes->mostra_msg_erro("Consultando as Tabelas anota&ccedil;&atilde;o, pessoa e projeto  -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-             exit();        
+             /*  $msg_erro .= "Consultando a tabela anota&ccedil;&atilde;o  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
+                echo $msg_erro;  */               
+             $terr="Consultando as Tabelas anota&ccedil;&atilde;o, pessoa e projeto  -&nbsp;db/mysqli:&nbsp;";   
+              echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
+              exit();        
         }
-        /// 
-        ///  Selecionando todos os registros da Tabela temporaria de consulta Anotacoes
+        // 
+        /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes 
+         *     IMPORTANTE:  mysqli_set_charset palavras com acento
+        */
+        mysqli_set_charset($conex, "utf8mb4");
+        //
         $query2 = "SELECT * FROM  $table_alterar_anotacao  ";
         $resultado_outro = mysqli_query($_SESSION["conex"],$query2);                                    
         if( ! $resultado_outro ) {
              /*  $msg_erro .= "Selecionando as Anota&ccedil;&otilde;es do Projeto  - Falha: ".mysqli_error($_SESSION["conex"]).$msg_final;
-             echo $msg_erro;        */             
-             echo $funcoes->mostra_msg_erro("Selecionando as Anota&ccedil;&otilde;es do Projeto -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
+             echo $msg_erro;        */     
+             $terr="Selecionando as Anota&ccedil;&otilde;es do Projeto -&nbsp;db/mysqli:&nbsp;";        
+             echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
              exit();
-        }         
-        ///  Total de registros
-        $_SESSION["total_regs"] = $total_regs = mysqli_num_rows($resultado_outro);
+        }    
+        //     
+        //  Total de registros
+        $total_regs = mysqli_num_rows($resultado_outro);
+        $_SESSION["total_regs"] = $total_regs ; 
         if( intval($total_regs)<1 ) {
             /* $msg_erro .= "&nbsp;Nenhuma Anota&ccedil;&atilde;o para esse Projeto.".$msg_final;
             echo $msg_erro; */            
              echo $funcoes->mostra_msg_erro("Nenhuma Anota&ccedil;&atilde;o para esse Projeto.");
              exit();
         }   
-        ///  Pegando os nomes dos campos do primeiro Select
+        //
+        //  Pegando os nomes dos campos do primeiro Select
         $num_fields=mysqli_num_fields($resultado_outro);  ///  Obtem o numero de campos do resultado
-        $projeto_titulo = mysql_result($resultado_outro,0,"projeto_titulo");
-        $_SESSION["projeto_autor"] = $projeto_autor = mysql_result($resultado_outro,0,"projeto_autor");                         
+        $projeto_titulo = mysqli_result($resultado_outro,0,"projeto_titulo");
+
+
+/**  
+ *    echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
+*            ." -->> \$num_fields = $num_fields <<-->> \$projeto_titulo = $projeto_titulo <<-->>   \$opcao_maiusc = $opcao_maiusc <<---  "
+*             ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
+*             ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+*   exit();
+*/
+ 
+
+
+
+        $projeto_autor = mysqli_result($resultado_outro,0,"projeto_autor");                         
+        $_SESSION["projeto_autor"] = $projeto_autor; 
+        //
         $td_menu = $num_fields+1;   
         $_SESSION['total_regs']==1 ? $lista_usuario=" <b>1</b> Anota&ccedil;&atilde;o " : $lista_usuario="<b>".$_SESSION['total_regs']."</b> Anota&ccedil;&otilde;es ";     
-        $_SESSION["titulo"]= "<p class='titulo'  style='text-align: left; margin: 0px 0px 0px 4px; padding: 0px; '  >";
-        $_SESSION["titulo"].= "Lista de $lista_usuario ".$_SESSION['selecionados']."</p>"; 
+        $_SESSION["titulo"]= "<p class='titulo'  style='text-align: left; margin: 0px 0px 0px 4px; padding: 0px; line-height: normal; '  >";
+        $_SESSION["titulo"].= "Lista de $lista_usuario ".$_SESSION['selecionados']."</p>";   
+        //
         //  Buscando a pagina para listar os registros        
-        $_SESSION["num_rows"]=$_SESSION["total_regs"];  $_SESSION["name_c_id0"]="codigousp";    
+        $_SESSION["num_rows"]=$_SESSION["total_regs"];  
+        $_SESSION["name_c_id0"]="codigousp";    
+        //
         if( isset($titulo_pag) ) $_SESSION["ucfirst_data"]=$titulo_pag;
         $_SESSION["pagina"]=0;
         $_SESSION["m_function"]="consulta_alteraranot" ;  
-        /// 
+        // 
         $_SESSION["conjunto"]="Anotacao#@=".$usuario_conectado."#@=".$cip;
         $_SESSION["opcoes_lista"] = "{$arq_tab_altera_anotacao}?pagina=";
+
+
+/**
+ *     echo  "ERRO: srv_alteraranotacao/649  -->> TODOS   \$arq_tab_altera_anotacao = $arq_tab_altera_anotacao <br>  "
+ *          ."   \$projeto_autor = <b>$projeto_autor</b>  \$total_regs = $total_regs -->>  \$alterar = $alterar  <br>"
+ *         ." -->> \$num_fields = $num_fields <<-->> \$projeto_titulo = $projeto_titulo <<-->>   \$opcao_maiusc = $opcao_maiusc <<---  "
+ *         ."  ->>  $arq_tab_altera_anotacao  <<<---<br>"
+ *                      ."  ->>>     count \$array_pa  =  <b>".count($array_pa)."</b>"; 
+ *       exit();
+ */
+   
+
         require_once("{$arq_tab_altera_anotacao}");                      
-      /*
-         $msg_erro .= " srv_mostraanot.php/122 -  \$resultado_outro = $resultado_outro ";
-        echo  $msg_erro;
-        exit();     
-        */
+        //
         exit();
-        ////
-} elseif( $opcao_maiusc=="DETALHES" )  {
+        //
+}
+/*****  Final -  Mostrar todas as anotacoes de um Projeto   ****/
+//
+//  ANOTACAO ESCOLHIDA -  DETALHES
+//  if( $opcao_maiusc=="DETALHES" )  {  
+if( preg_match('/\A(DETALHES)\z/iu', $opcao_maiusc)===1 )  {     
+    //
+
+
+
+echo "ERRO: srv_alteraranotacao/675  -->> DETALHES  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+    //
     //  ANOTACAO A VARIAVEL val = array 
     if( strpos($val,"#")!==false ) $array_proj_anot = explode("#",$val);
     if( isset($array_proj_anot) ) {
-        $cip=$array_proj_anot[0];
-        $anotacao=$array_proj_anot[1];        
+         $cip=$array_proj_anot[0];
+         $anotacao=$array_proj_anot[1];        
     }
+    //
     //  Selecionando Projeto
      $sqlcmd  = "SELECT a.numprojeto, a.titulo as  titulo_projeto, b.nome as autor_projeto,  "
                 ." concat(substr(a.datainicio,9,2),'/',substr(a.datainicio,6,2),'/',substr(a.datainicio,1,4)) as data_projeto "
                 ." FROM $bd_2.projeto a, $bd_1.pessoa b WHERE a.cip=$cip and a.autor=b.codigousp  ";
-     ///
+     //
      $resultado_projeto = mysqli_query($_SESSION["conex"],$sqlcmd);
      if( ! $resultado_projeto ) {
           /// die("ERRO: Selecionando Projeto: cip = ".$cip." - ".mysqli_error($_SESSION["conex"]));  
@@ -680,17 +753,17 @@ if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
                  ." WHERE a.autor=b.codigousp and  c.cip=$cip and ";
          
      CAMPOS ABAIXO DO PROJETO: 
-    $campos = "&nbsp; srv_mostraanot.php/192 -   \$numprojeto = $numprojeto -- \$titulo_projeto  = $titulo_projeto <br> ";
+    $campos = "&nbsp; srv_alteraranotacao/192 -   \$numprojeto = $numprojeto -- \$titulo_projeto  = $titulo_projeto <br> ";
     $campos .= "\$autor_projeto =  $autor_projeto - \$data_projeto = $data_projeto  -- \$anotacao = $anotacao ";       
         //
          
         */
      //  Selecionando a ANOTACAO do Projeto        
     $sqlcmd = "SELECT  a.numero as numero_anotacao, a.alteraant as altera, a.alteradapn as alterada, "
-                 ." a.titulo as titulo_anotacao, a.testemunha1, a.testemunha2, b.nome as autor_anotacao,  "
-                 ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data_anotacao, "
-                 ." a.relatext as Arquivo FROM $bd_2.anotacao a, $bd_1.pessoa b "
-                 ." WHERE a.autor=b.codigousp and a.projeto=$cip and a.numero=$anotacao  ";           
+              ." a.titulo as titulo_anotacao, a.testemunha1, a.testemunha2, b.nome as autor_anotacao, "
+              ." concat(substr(a.data,9,2),'/',substr(a.data,6,2),'/',substr(a.data,1,4)) as data_anotacao, "
+              ." a.relatext as Arquivo FROM $bd_2.anotacao a, $bd_1.pessoa b "
+              ."  WHERE a.autor=b.codigousp and a.projeto=$cip and a.numero=$anotacao  ";           
       ////     
      $resultado_anotacao = mysqli_query($_SESSION["conex"],$sqlcmd);
      if( ! $resultado_anotacao ) {
@@ -757,71 +830,75 @@ if( preg_match("/^TODOS|ordenar/i",$opcao_maiusc) )  {
      $confirmar1 .="<button  class='botao3d_menu_vert' style='text-align:center; cursor: pointer;'  " 
                   ." onclick='javascript: limpar_form();' >Ok";                                  
      $confirmar1 .="</button></div>";                                         
-     echo $confirmar1;               
-     
+     echo $confirmar1;
+     ///               
      exit();
 }
+/**********   Final -  ANOTACAO ESCOLHIDA -  DETALHES   **********/
 //
 //  RECEBENDO OS DADOS E ALTERANDO A ANOTACAO DO PROJETO - Fase Final
-if( $opcao_maiusc=="SUBMETER" )  {
-      /// 
+//  if( $opcao_maiusc=="SUBMETER" )  {
+if( preg_match('/\A(SUBMETER)\z/iu', $opcao_maiusc)===1 )  {     
+     // 
+
+
+
+echo "ERRO: srv_alteraranotacao/802  -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
+exit();
+
+
+
+
       $m_erro=0;
       if( isset($array_temp) ) unset($array_temp); 
       if( isset($array_t_value) ) unset($array_t_value);
       if( isset($count_array_temp) ) unset($count_array_temp);
       if( isset($arr_nome_val) ) unset($arr_nome_val);
-     //
+     ///
      $cpo_final="cancelar";
-     include("../includes/dados_campos_alterar_anotacao.php");
-     //
-     //  Definindo os nomes dos campos recebidos do FORM - variavel arr_nome_val - IMPORTANTE
+     ////  include("../includes/dados_campos_alterar_anotacao.php");
+     include("{$incluir_arq}includes/dados_campos_alterar_anotacao.php");
+     ///
+     ///  Definindo os nomes dos campos recebidos do FORM - variavel arr_nome_val - IMPORTANTE
      foreach( $arr_nome_val as $key => $value )  $$key=$value;  
-     //
+     ///
      $titulo=trim($titulo);
-     $result_alt_anot = mysqli_query("SELECT * FROM  $bd_2.anotacao  "
+     ///
+      mysql_set_charset('utf8');
+      $titulo = mb_convert_encoding($titulo, 'UTF-8', 'ISO-8859-1');      
+      ///    
+     $result_alt_anot = mysqli_query($conex,"SELECT * FROM  $bd_2.anotacao  "
                  ." WHERE projeto={$_SESSION["projeto_cip"]} and "
-                 ." numero!={$_SESSION["n_anotacao"]} and trim(titulo)='$titulo'  ");
+                 ." numero!={$_SESSION["n_anotacao"]} and trim(titulo)=\"$titulo\"   ");
      ///
      if( ! $result_alt_anot  ) {
-          echo $funcoes->mostra_msg_erro("Select Tabela anotacao - db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));          
+          echo $funcoes->mostra_msg_erro("Select Tabela anotacao - db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
           exit();
      }
-     //  Verificar se tem outra Anotacao desse mesmo Projeto com campos duplicados
+     ///  Verificar se tem outra Anotacao desse mesmo Projeto com campos duplicados
      $n_registros=mysqli_num_rows($result_alt_anot);
-     if( $n_registros>=1  ) {
+     if( intval($n_registros)>=1  ) {
            echo $funcoes->mostra_msg_erro("Duplicata:&nbsp;Outra Anota&ccedil;&atilde;o com o mesmo T&iacute;tulo");
            exit();          
      }
-     //  Continuacao Tabela anotacao para ALTERAR
-     /*  MELHOR jeito de acertar a acentuacao - html_entity_decode    */    
-     //  essa variavel arq_pdf veio do FORM igual ao campo da tabela anotacao ->  relatext           
-/*  
-   $texto=  "srv_alteraranot.php/696 - \$_SESSION[nome_autor_projeto] = {$_SESSION["nome_autor_projeto"]}  <br> "
-        ." \$_SESSION[numprojeto] = {$_SESSION["numprojeto"]} - <br> "
-       ."- \$_SESSION[relatext_orig] = {$_SESSION["relatext_orig"]}  <br>"
-       ." \$n_registros = $n_registros --  \$bd_1 = $bd_1   -    \$bd_2 = $bd_2  <br><br> "
-       ." projeto = {$_SESSION["projeto_cip"]} and  numero = {$_SESSION["n_anotacao"]} <br><br> "
-       ." \$_SESSION[campos_nome] = {$_SESSION["campos_nome"]} <br> "
-       ."  \$_SESSION[campos_value] = {$_SESSION['campos_value']}  ";
-       
-   echo $funcoes->mostra_msg_erro($texto);              
-  exit();   
-*/  
+     ///  Continuacao Tabela anotacao para ALTERAR
+     /*   MELHOR jeito de acertar a acentuacao - html_entity_decode     */    
+     ///  essa variavel arq_pdf veio do FORM igual ao campo da tabela anotacao ->  relatext           
      $n_erro=0;
-     //  START a transaction - ex. procedure    
+     ///  START a transaction - ex. procedure    
      $commit = "commit";
-     //  Execute the queries 
-     //  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
-     //   - Use mysql_select_db() ou mysqli_query()
-     mysqli_query("LOCK TABLES $bd_2.anotacao  UPDATE ");
-     //  $sqlcmd="UPDATE $bd_2.projeto  (".$_SESSION["campos_nome"].") values(".$_SESSION["campos_valor"].") ";       
+     ///  Execute the queries 
+     ///  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
+     ///   - Use mysql_select_db() ou mysqli_query()
+     true /* LOCK TABLES removido: trava MyISAM invalida/sem UNLOCK */;
+     ///  $sqlcmd="UPDATE $bd_2.projeto  (".$_SESSION["campos_nome"].") values(".$_SESSION["campos_valor"].") ";       
      $texto="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
              ." Projeto {$_SESSION["numprojeto"]} do "
              ." Autor {$_SESSION["nome_autor_projeto"]} <b>N&Atilde;O</b> foi alterada.";
-     //
+     ///
      $sqlcmd="UPDATE $bd_2.anotacao SET autor=$autor,titulo='$titulo',  "
-                      ." testemunha1=$testemunha1,testemunha2=$testemunha2,data='$data'  "
-                      ."  WHERE projeto={$_SESSION["projeto_cip"]} and numero={$_SESSION["n_anotacao"]}  ";       
+                  ." testemunha1=$testemunha1,testemunha2=$testemunha2,data='$data'  "
+                  ." WHERE projeto={$_SESSION["projeto_cip"]} and numero={$_SESSION["n_anotacao"]} ";
      ///                      
      $success=mysqli_query($_SESSION["conex"],$sqlcmd); 
      ///  Nota: Se voce esta usando transacoes, voce deve chamar mysql_affected_rows() apos sua query 
@@ -829,34 +906,31 @@ if( $opcao_maiusc=="SUBMETER" )  {
      $numero_registros=mysql_affected_rows();
      ///  Complete the transaction 
      if( $success ) { 
-           //  Alterando os dados da Tabela anotacao
-           //  $numero_registros=mysqli_num_rows($success);           
-           $commit='commit';                                  
-           if( $numero_registros<1 ) {
+          ///  Alterando os dados da Tabela anotacao
+          ///  $numero_registros=mysqli_num_rows($success);           
+          $commit='commit';                                  
+          if( $numero_registros<1 ) {
                $n_erro=1;
                $commit='rollback';
                echo $funcoes->mostra_msg_erro($texto);
-           }
+          }
      } else {
-           $n_erro=1;
-           ///  $msg_erro .="&nbsp;Projeto <b>N&Atilde;O</b> foi alterado. ERRO#1 = ".mysqli_error($_SESSION["conex"]).$msg_final;                 
-           $commit='rollback';                                  
-           if( ! $success  ) {
-               echo $funcoes->mostra_msg_erro("$texto - db/mysql:&nbsp; ".mysqli_error($_SESSION["conex"]));
-           } else {
-               ///  $numero_registros=mysqli_num_rows($success);
-               if( $numero_registros<1 ) {
-                    echo $funcoes->mostra_msg_erro($texto);
-               }
-           }      
-     }  // Final do IF success                   
+         $n_erro=1;
+         ///  $msg_erro .="&nbsp;Projeto <b>N&Atilde;O</b> foi alterado. ERRO#1 = ".mysqli_error($_SESSION["conex"]).$msg_final;                 
+         $commit='rollback';                                  
+         if( ! $success  ) {
+              echo $funcoes->mostra_msg_erro("$texto - db/mysql:&nbsp; ".mysqli_error($_SESSION["conex"]));
+         } else {
+             ///  $numero_registros=mysqli_num_rows($success);
+             if( $numero_registros<1 ) {
+                  echo $funcoes->mostra_msg_erro($texto);
+             }
+         }      
+     } 
+     /// Final - do IF success  Else                  
      mysqli_query($commit);
-     //  Correto para comparar tem que ser com  == 
-    /*
-           if( $n_erro==1 ) {
-                echo $msg_erro;               
-           } else {
-           */
+     ///
+     ///  Correto para comparar tem que ser com  == 
      if( intval($n_erro)<1 ) {
           ///  Data de hoje e horario  
           $data_atual=date("Y-m-d H:i:s"); 
@@ -869,17 +943,18 @@ if( $opcao_maiusc=="SUBMETER" )  {
            $msg_ok .="Arquivo:&nbsp; $relatproj original em formato PDF (Substituir?)</p>".$msg_final;
                           echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
             */
-           ///  Depois com Class  -  20120803
-           $texto_ok ="<p class='titulo_alterar' >"
+         ///  Depois com Class  -  20120803
+         $texto_ok ="<p class='titulo_alterar' >"
                   ."Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
                   ." Projeto {$_SESSION["numprojeto"]} do autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
-           $texto_ok .="Arquivo:&nbsp; {$_SESSION["relatext_orig"]} original em formato PDF (Substituir?)</p>";
-           $texto_ok .="falta_arquivo_pdf".$_SESSION["projeto_cip"]."&".$_SESSION["autor_projeto"]."&".$_SESSION["relatext_orig"]."&".$_SESSION["n_anotacao"];
-           echo $funcoes->mostra_msg_ok($texto_ok);
-                     
-          ///  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
-          /// Efetiva a transa??o nos duas tabelas (anotacao e projeto)                                             
-     }
+         $texto_ok .="Arquivo:&nbsp; {$_SESSION["relatext_orig"]} original em formato PDF (Substituir?)</p>";
+         $texto_ok .="falta_arquivo_pdf".$_SESSION["projeto_cip"]."&".$_SESSION["autor_projeto"]."&".$_SESSION["relatext_orig"]."&".$_SESSION["n_anotacao"];
+         echo $funcoes->mostra_msg_ok($texto_ok);
+         ///
+         ///  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
+         /// Efetiva a transa??o nos duas tabelas (anotacao e projeto)   
+     }   
+     //
 }
 #
 ob_end_flush(); 
