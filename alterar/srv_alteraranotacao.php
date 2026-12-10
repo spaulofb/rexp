@@ -496,19 +496,19 @@ if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) {
       </form>
     <?php  
      /**    
-         $msg_erro .= "  srv_alteraranot.php/53 -- \$numero = $numero - \$autor = $autor - \$grupoanot = $grupoanot -  \$val =  $val  - <br>"
-             ." \m_array = $m_array - \$m_array[0] = ".$m_array[0]." - \$m_array[1] = ".$m_array[1]." - \$m_array[2] = {$m_array[2]} "
-             ."<br> \$n_regs = $n_regs   ";
-         echo $msg_erro;
+      *   $msg_erro .= "  srv_alteraranot.php/53 -- \$numero = $numero - \$autor = $autor - \$grupoanot = $grupoanot -  \$val =  $val  - <br>"
+       *      ." \m_array = $m_array - \$m_array[0] = ".$m_array[0]." - \$m_array[1] = ".$m_array[1]." - \$m_array[2] = {$m_array[2]} "
+      *       ."<br> \$n_regs = $n_regs   ";
+      *   echo $msg_erro;
       **/  
       //
       exit();   
       //  
    }  
-   /// Final  - if( $opcao_maiusc=="DESCARREGAR" )  { 
-   ///
+   /**   Final  - if( $opcao_maiusc=="DESCARREGAR" )  {   */
+   //
 }
-/******  Final  -- if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )   *****/
+/***   Final  -- if( $opcao_maiusc=="DESCARREGAR" or $opcao_maiusc=="SUBSTITUIR"  )   **/
 //
 //  Botao Busca Projeto
 //  if( $opcao_maiusc=="BUSCA_PROJ" )  {
@@ -695,6 +695,7 @@ if( preg_match('/^TODOS|ordenar/iu', $opcao_maiusc)===1 )  {
               echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
               exit();        
         }
+        /**  Final - if( ! $result_consult_anotacao ) { */
         // 
         /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes 
          *     IMPORTANTE:  mysqli_set_charset palavras com acento
@@ -907,52 +908,65 @@ exit();
 //  if( $opcao_maiusc=="SUBMETER" )  {
 if( preg_match('/\A(SUBMETER)\z/iu', $opcao_maiusc)===1 )  {     
      // 
-
-
-
-echo "ERRO: srv_alteraranotacao/802  -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<-->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>";
-exit();
-
-
-
-
-      $m_erro=0;
-      if( isset($array_temp) ) unset($array_temp); 
-      if( isset($array_t_value) ) unset($array_t_value);
-      if( isset($count_array_temp) ) unset($count_array_temp);
-      if( isset($arr_nome_val) ) unset($arr_nome_val);
-     ///
+     $m_erro=0;
+     if( isset($array_temp) ) unset($array_temp); 
+     if( isset($array_t_value) ) unset($array_t_value);
+     if( isset($count_array_temp) ) unset($count_array_temp);
+     if( isset($arr_nome_val) ) unset($arr_nome_val);
+     //
      $cpo_final="cancelar";
-     ////  include("../includes/dados_campos_alterar_anotacao.php");
+     //  include("../includes/dados_campos_alterar_anotacao.php");
+     // 
+     /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes 
+      *     IMPORTANTE:  mysqli_set_charset palavras com acento
+     */
+     mysqli_set_charset($_SESSION["conex"],"utf8mb4");
+     //
      include("{$incluir_arq}includes/dados_campos_alterar_anotacao.php");
-     ///
-     ///  Definindo os nomes dos campos recebidos do FORM - variavel arr_nome_val - IMPORTANTE
+     //
+     //  Definindo os nomes dos campos recebidos do FORM - variavel arr_nome_val - IMPORTANTE
      foreach( $arr_nome_val as $key => $value )  $$key=$value;  
-     ///
+     //
      $titulo=trim($titulo);
-     ///
-      mysql_set_charset('utf8');
-      $titulo = mb_convert_encoding($titulo, 'UTF-8', 'ISO-8859-1');      
+     //
+//      $titulo = mb_convert_encoding($titulo, 'UTF-8', 'ISO-8859-1');      
       ///    
      $result_alt_anot = mysqli_query($conex,"SELECT * FROM  $bd_2.anotacao  "
                  ." WHERE projeto={$_SESSION["projeto_cip"]} and "
                  ." numero!={$_SESSION["n_anotacao"]} and trim(titulo)=\"$titulo\"   ");
-     ///
+     //
      if( ! $result_alt_anot  ) {
-          echo $funcoes->mostra_msg_erro("Select Tabela anotacao - db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
+        $terr="Select Tabela anotacao - db/mysqli:&nbsp;";
+          echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
           exit();
      }
-     ///  Verificar se tem outra Anotacao desse mesmo Projeto com campos duplicados
+     //
+     /**   Verificar se tem outra Anotacao desse mesmo Projeto com campos duplicados    */
      $n_registros=mysqli_num_rows($result_alt_anot);
+
+
+
+echo "ERRO: srv_alteraranotacao/949 -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<---  \$titulo = $titulo  <br> "
+         ."  --->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>"
+         ." <br>  \$n_registros = $n_registros   " ;
+exit();
+
+
+
+    /** Verifica Nr. de Registros   */
      if( intval($n_registros)>=1  ) {
-           echo $funcoes->mostra_msg_erro("Duplicata:&nbsp;Outra Anota&ccedil;&atilde;o com o mesmo T&iacute;tulo");
-           exit();          
+          $terr="Duplicata:&nbsp;Outra Anota&ccedil;&atilde;o com o mesmo T&iacute;tulo";
+          echo $funcoes->mostra_msg_erro("$terr");
+          exit();          
      }
-     ///  Continuacao Tabela anotacao para ALTERAR
-     /*   MELHOR jeito de acertar a acentuacao - html_entity_decode     */    
-     ///  essa variavel arq_pdf veio do FORM igual ao campo da tabela anotacao ->  relatext           
+     //
+     //  Continuacao Tabela anotacao para ALTERAR
+     /**   MELHOR jeito de acertar a acentuacao - html_entity_decode    
+      *  Essa variavel arq_pdf veio do FORM igual ao campo da tabela anotacao ->  relatext           
+     */    
      $n_erro=0;
-     ///  START a transaction - ex. procedure    
+     //
+     //  START a transaction - ex. procedure    
      $commit = "commit";
      ///  Execute the queries 
      ///  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
@@ -999,30 +1013,35 @@ exit();
      ///
      ///  Correto para comparar tem que ser com  == 
      if( intval($n_erro)<1 ) {
-          ///  Data de hoje e horario  
-          $data_atual=date("Y-m-d H:i:s"); 
+         //
+         //  Data de hoje e horario  
+         $data_atual=date("Y-m-d H:i:s"); 
+         //
          //  Tabela anotacao alterada 
          // Antes
-         /*
-           $msg_ok .="<p class='titulo_alterar' >";"
-           $msg_ok .="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do Projeto $numprojeto do "
-                     ." autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
-           $msg_ok .="Arquivo:&nbsp; $relatproj original em formato PDF (Substituir?)</p>".$msg_final;
-                          echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
-            */
-         ///  Depois com Class  -  20120803
+        /**
+        *     $msg_ok .="<p class='titulo_alterar' >";"
+        *     $msg_ok .="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do Projeto $numprojeto do "
+        *           ." autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
+        *      $msg_ok .="Arquivo:&nbsp; $relatproj original em formato PDF (Substituir?)</p>".$msg_final;
+        *                  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
+        */
+        //
+         ///  Depois com Class  -  20261210
          $texto_ok ="<p class='titulo_alterar' >"
                   ."Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
                   ." Projeto {$_SESSION["numprojeto"]} do autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
          $texto_ok .="Arquivo:&nbsp; {$_SESSION["relatext_orig"]} original em formato PDF (Substituir?)</p>";
          $texto_ok .="falta_arquivo_pdf".$_SESSION["projeto_cip"]."&".$_SESSION["autor_projeto"]."&".$_SESSION["relatext_orig"]."&".$_SESSION["n_anotacao"];
          echo $funcoes->mostra_msg_ok($texto_ok);
-         ///
-         ///  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
-         /// Efetiva a transa??o nos duas tabelas (anotacao e projeto)   
+         //
+         //  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
+         //  Efetiva a transa??o nos duas tabelas (anotacao e projeto)   
+         //
      }   
      //
-}
+}   
+//
 #
 ob_end_flush(); 
 #
