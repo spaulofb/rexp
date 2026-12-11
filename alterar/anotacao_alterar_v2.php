@@ -15,17 +15,22 @@
 ///  Verificando se session_start - ativado ou desativado
 if( ! isset($_SESSION)) {
    session_start();
-}
-///  IMPORTANTE:  Declarando em PHP - charset UTF-8
+}  
+//
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+//
+//  IMPORTANTE:  Declarando em PHP - charset UTF-8
 header('Content-type: text/html; charset=utf-8');
 /***
 *    O charset UTF-8 é uma recomendação, 
 *    pois cobre quase todos os caracteres e 
 *    símbolos do mundo
 ***/
-////  ini_set( 'default_charset', 'utf-8');
-
-//// Mensagens para enviar
+//  ini_set( 'default_charset', 'utf-8');
+//
+// Mensagens para enviar
 $msg_erro = "<span class='texto_normal' style='color: #000; text-align: center; ' >";
 $msg_erro .= "ERRO:&nbsp;<span style='color: #FF0000; text-align: center; ' >";
 
@@ -37,8 +42,8 @@ $msg_final="</span></span>";
 
 /// include('inicia_conexao.php');
 extract($_POST, EXTR_OVERWRITE); 
-
-///  Verificando SESSION incluir_arq - 20180618
+//
+//  Verificando SESSION incluir_arq - 20180618
 $n_erro=0; $incluir_arq="";
 if( ! isset($_SESSION["incluir_arq"]) ) {
      $msg_erro .= "Sessão incluir_arq não está ativa.".$msg_final;  
@@ -49,8 +54,8 @@ if( ! isset($_SESSION["incluir_arq"]) ) {
     $incluir_arq=trim($_SESSION["incluir_arq"]);    
 }
 if( strlen($incluir_arq)<1 ) $n_erro=1;
-///
-///   CASO OCORREU ERRO GRAVE
+//
+//   CASO OCORREU ERRO GRAVE
 if( intval($n_erro)>0 ) {
      $msg_erro .= "Erro ocorrido na parte: $n_erro.".$msg_final;  
      echo $msg_erro;
@@ -61,11 +66,11 @@ if( intval($n_erro)>0 ) {
 *      INICIANDO CONEXAO - PRINCIPAL
 ***/
 require_once("{$_SESSION["incluir_arq"]}inicia_conexao.php");
-
-///  Variavel recebida do script/arquivo - inicia_conexao.php 
+//
+//  Variavel recebida do script/arquivo - inicia_conexao.php 
 $_SESSION["m_horiz"] = $array_projeto;
-///
-///   Caminho da pagina local
+//
+//   Caminho da pagina local
 $_SESSION["pagina_local"] = $pagina_local=$_SESSION["protocolo"]."://{$_SERVER["HTTP_HOST"]}{$_SERVER['PHP_SELF']}";
 
 ///  Titulo do Cabecalho - Topo
@@ -95,90 +100,100 @@ $funcoes=new funcoes();
 $funcoes->usuario_pa_nome();
 $usuario_pa_nome=$funcoes->usuario_pa_nome;
 */ 
-//  
+///  
 if( ! isset($_SESSION["relatext_orig"]) ) $_SESSION["relatext_orig"]="";
 //  fileframe - tag iframe  type hidden
-if( isset($_POST['fileframe']) ) {
-   $_SESSION["div_form"]="none";
-   include("{$_SESSION["incluir_arq"]}includes/functions.php");  
-  ///  NOME TEMPOR?RIO NO SERVIDOR
-  if( isset($_FILES['relatext']['tmp_name']) ) {
-      ///
-      // Definindo as variaveis
-      $_SESSION["result"]='OK'; $erros="";
-      $nprojexp=$_POST["nprojexp"];        
-      $autor_cod=$_POST["autor_cod"];    ///  Autor da Anotacao
-      ///  Conectar  BD
-      /***
-      $elemento=5; $elemento2=6; 
-      include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");
-      $db_select = mysql_select_db($db_array[$elemento],$lnkcon);
-      ***/
-      ///
-      $select_numprojeto = mysqli_query("SELECT numprojeto,autor FROM $bd_2.projeto 
-                                           WHERE cip=$nprojexp  ");
-      ///
-      if( ! $select_numprojeto ) {
-            ///  die('ERRO: Select projeto campo numprojeto - falha: '.mysqli_error($_SESSION["conex"]));              
-           ///  Partes Class - includes/autoload_class.php  e  funcoes.class.php  - IMPORTANTE
-           echo $funcoes->mostra_msg_erro("Select projeto campo cip -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
-           exit();
-      }
-      ///
-      $_SESSION["numprojeto"]=mysql_result($select_numprojeto,0,"numprojeto");
-      $numprojeto=$_SESSION["numprojeto"];
-      $projeto_autor=mysql_result($select_numprojeto,0,"autor");
-      /// 
-      if( isset($select_numprojeto) ) mysqli_free_result($select_numprojeto);      
-      $_SESSION["display_arq"]='block';
-      /** Conjunto de arquivos - ver tamanho total dos arquivos ***/
-      $tam_total_arqs=0; $files_array= array(); 
-      $conta_arquivos = count($_FILES['relatext']['tmp_name']);    
-      //  Verificando se existe diretorio
-      $msg_txt_erro =  "<p "
-               ." style='text-align: center; font-size: small; font-family: Verdana, Arial, Helvetica, sans-serif, Times, Georgia; font-weight:bolder;' >";
-      $msg_txt_erro_final = "</p>";
-     if( intval($conta_arquivos)<1 ) {
-         $_SESSION["msg_upload"] = $msg_txt_erro."ERRO: Falta enviar arquivo.".$msg_txt_erro_final;
-         $_SESSION["result"]='FALSE'; 
-         $erros="ERRO";
-     }
-    ///    Esse For abaixo para acrescentar diretorios caso nao tenha
-    ///  if ( $tamanho_dir[0]<1  or  !file_exists($_SESSION["dir"]) ) {  //  Tem que ser maior que 8 bytes
-    for( $n=1; $n<3 ; $n++ ) {                
-        ///  if( $n==1 )    $_SESSION["dir"] = "/var/www/html/rexp3/doctos_img/A".$_POST["autor_cod"];
-        ///  if( $n==1 )  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$_POST["autor_cod"];
-        if( intval($n)==1 ) {
-             ///  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$projeto_autor;  
-               $_SESSION["dir"] = "{$_SESSION["incluir_arq"]}doctos_img/A".$projeto_autor;  
-        } 
-        if( intval($n)==2 ) {
-            $_SESSION["dir"] .= "/anotacao/";        
-        }  
-        if( ! file_exists($_SESSION["dir"]) ) {  ///  Verificando dir e sub-dir
-            $r = mkdir($_SESSION["dir"],0755);
-            if( $r===false ) {
-                 ///  echo  $msg_txt_erro;
-                 $_SESSION["msg_upload"] = $msg_txt_erro."Erro ao tentar criar diret&oacute;rio".$msg_txt_erro_final;
-                 ///  die("Erro ao tentar criar diret&oacute;rio");
-                 $_SESSION["result"]='FALSE';  $erros='ERRO';
-            } else {
-                 chmod($_SESSION["dir"],0755);                                                  
-            } 
-        }
-    }
-    ///    
-    ///// tamanho em bytes do diretorio
-    $tamanho_dir = shell_exec("/usr/bin/du  ".$_SESSION["dir"]);  
-    $tamanho_dir = explode("/",$tamanho_dir);
-    if( intval($conta_arquivos)>1 ) {
-        for( $i=0; $i < $conta_arquivos; $i++) $tam_total_arqs += $_FILES["relatext"]["size"][$i];   
-     } else {
-         $tam_total_arqs = $_FILES["relatext"]["size"];   
-     }
-    ///
-    $total_dir_arq = $tamanho_dir[0]+$tam_total_arqs;
+if( isset($_POST['fileframe']) ) {  
     //
+    $_SESSION["div_form"]="none";
+    include("{$_SESSION["incluir_arq"]}includes/functions.php");  
+    //  NOME TEMPOR?RIO NO SERVIDOR
+   if( isset($_FILES['relatext']['tmp_name']) ) {
+        //
+        // Definindo as variaveis
+        $_SESSION["result"]='OK'; $erros="";
+        $nprojexp=$_POST["nprojexp"];        
+        $autor_cod=$_POST["autor_cod"];    ///  Autor da Anotacao
+        ///  Conectar  BD
+        /***
+        $elemento=5; $elemento2=6; 
+        include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");
+        $db_select = mysql_select_db($db_array[$elemento],$lnkcon);
+        ***/
+        ///
+        $select_numprojeto = mysqli_query("SELECT numprojeto,autor FROM $bd_2.projeto 
+                                           WHERE cip=$nprojexp  ");
+        //
+        if( ! $select_numprojeto ) {
+             //
+             //  die('ERRO: Select projeto campo numprojeto - falha: '.mysqli_error($_SESSION["conex"]));              
+             //  Partes Class - includes/autoload_class.php  e  funcoes.class.php  - IMPORTANTE
+             echo $funcoes->mostra_msg_erro("Select projeto campo cip -&nbsp;db/mysql:&nbsp;".mysqli_error($_SESSION["conex"]));
+             exit();
+        }
+        //
+        $_SESSION["numprojeto"]=mysql_result($select_numprojeto,0,"numprojeto");
+        $numprojeto=$_SESSION["numprojeto"];
+        $projeto_autor=mysql_result($select_numprojeto,0,"autor");
+        // 
+        if( isset($select_numprojeto) ) {
+             //   mysqli_free_result($select_numprojeto);      
+             unset($select_numprojeto);      
+        }  
+        $_SESSION["display_arq"]='block';  
+        //
+        /** Conjunto de arquivos - ver tamanho total dos arquivos ***/
+       $tam_total_arqs=0; $files_array= array(); 
+       $conta_arquivos = count($_FILES['relatext']['tmp_name']);    
+       //  Verificando se existe diretorio
+       $msg_txt_erro =  "<p "
+               ." style='text-align: center; font-size: small; font-family: Verdana, Arial, Helvetica, sans-serif, Times, Georgia; font-weight:bolder;' >";
+       $msg_txt_erro_final = "</p>";
+       if( intval($conta_arquivos)<1 ) {
+            $_SESSION["msg_upload"] = $msg_txt_erro."ERRO: Falta enviar arquivo.".$msg_txt_erro_final;
+            $_SESSION["result"]='FALSE'; 
+            $erros="ERRO";
+       } 
+       //
+       //    Esse For abaixo para acrescentar diretorios caso nao tenha
+       //  if ( $tamanho_dir[0]<1  or  !file_exists($_SESSION["dir"]) ) {  //  Tem que ser maior que 8 bytes
+       for( $n=1; $n<3 ; $n++ ) {                
+            ///  if( $n==1 )    $_SESSION["dir"] = "/var/www/html/rexp3/doctos_img/A".$_POST["autor_cod"];
+            ///  if( $n==1 )  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$_POST["autor_cod"];
+            if( intval($n)==1 ) {
+                //
+                //  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$projeto_autor;  
+               $_SESSION["dir"] = "{$_SESSION["incluir_arq"]}doctos_img/A".$projeto_autor;  
+            } 
+           if( intval($n)==2 ) {
+                $_SESSION["dir"] .= "/anotacao/";        
+           }
+           //  
+           if( ! file_exists($_SESSION["dir"]) ) {  ///  Verificando dir e sub-dir
+                $r = mkdir($_SESSION["dir"],0755);
+                if( $r===false ) {
+                    ///  echo  $msg_txt_erro;
+                    $_SESSION["msg_upload"] = $msg_txt_erro."Erro ao tentar criar diret&oacute;rio".$msg_txt_erro_final;
+                    ///  die("Erro ao tentar criar diret&oacute;rio");
+                    $_SESSION["result"]='FALSE';  $erros='ERRO';
+                } else {
+                    chmod($_SESSION["dir"],0755);                                                  
+                } 
+           }
+           //
+        }
+        //    
+        // tamanho em bytes do diretorio
+        $tamanho_dir = shell_exec("/usr/bin/du  ".$_SESSION["dir"]);  
+        $tamanho_dir = explode("/",$tamanho_dir);
+        if( intval($conta_arquivos)>1 ) {
+            for( $i=0; $i < $conta_arquivos; $i++) $tam_total_arqs += $_FILES["relatext"]["size"][$i];   
+        } else {
+            $tam_total_arqs = $_FILES["relatext"]["size"];   
+        }
+        //
+        $total_dir_arq = $tamanho_dir[0]+$tam_total_arqs;
+        //
     /*** o tamanho maximo no arquivo configurado no  php.ini ***/
     /* $ini_max = str_replace('M', '', ini_get('upload_max_filesize'));
           $upload_max = ($ini_max * 1024)*1000000;
@@ -223,25 +238,35 @@ if( isset($_POST['fileframe']) ) {
                    $anotacao_numero=$_POST["anotacao_numero"];         ***/
               ///  REMOVENDO O ARQUIVO DA ANOTACAO/PDF  ANTERIOR CASO EXISTA
               if( isset($_SESSION["relatext_orig"])  ) {
-                   if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {
-                       $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
-                       ///  Primeiro verifica se o arquivo anterior existe para depois remover
-                       /// if( file_exists($dir_relatext_orig) ) {
-                       if( file_exists(mb_convert_encoding("$dir_relatext_orig")) , 'ISO-8859-1', 'UTF-8') {
-                             /// unlink($dir_relatext_orig);
-                              unlink(mb_convert_encoding("$dir_relatext_orig"), 'ISO-8859-1', 'UTF-8');
-                       }
+                   if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  
+                        //
+                        //  Primeiro verifica se o arquivo anterior existe para depois remover
+                        $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
+                        $dir_rel_iso = mb_convert_encoding($dir_relatext_orig, 'ISO-8859-1', 'UTF-8');
+                        //
+                        if( file_exists($dir_rel_iso) ) {   
+                              //
+                              // unlink($dir_relatext_orig);
+                              /**      unlink(mb_convert_encoding("$dir_relatext_orig"), 'ISO-8859-1', 'UTF-8');  */  
+                              unlink($dir_rel_iso);
+                              //
+                         } 
+                         //
                    }
+                   //
               }
-              ///  Final -  REMOVENDO O ARQUIVO DA ANOTACAO/PDF ANTERIOR CASO EXISTA        
-              /// copia o arquivo para o diretorio especificado
-              ///  Arquivo comecando com a Letra A (Anotacao) e P (Projeto)
-             $ver_num_anotacaook=0; 
+              /** FINAL - REMOVENDO O ARQUIVO DA ANOTACAO/PDF ANTERIOR CASO EXISTA   */
+              //
+              // copia o arquivo para o diretorio especificado
+              //  Arquivo comecando com a Letra A (Anotacao) e P (Projeto)
+              $ver_num_anotacaook=0; 
               if( isset($_POST["anotacao_numero"]) ) {
-                 if( strlen(trim($_POST["anotacao_numero"]))>0 ) {
-                      $ver_num_anotacaook=1; 
-                      $anotacao_numero=$_POST["anotacao_numero"];
-                 } 
+                   //
+                   if( strlen(trim($_POST["anotacao_numero"]))>0 ) {
+                         $ver_num_anotacaook=1; 
+                         $anotacao_numero=$_POST["anotacao_numero"];
+                   } 
+                   //
               }
               if( intval($ver_num_anotacaook)<1 ) {
                   if( isset($_SESSION["n_anotacao"]) ) {
@@ -309,7 +334,7 @@ if( isset($_POST['fileframe']) ) {
           mysqli_query('SET character_set_client=utf8'); 
           mysqli_query('SET character_set_results=utf8'); 
           mysql_set_charset('utf8');
-              
+          ///    
           ///  $local_arq = mb_convert_encoding($local_arq, 'ISO-8859-1', 'UTF-8'); 
           ///  $local_arq  = html_entity_decode(trim($filename));
           $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1'); 
@@ -324,8 +349,15 @@ if( isset($_POST['fileframe']) ) {
                 $_SESSION["msg_upload"].= mysqli_error($_SESSION["conex"]);
                 $_SESSION["msg_upload"].=$msg_txt_erro_final;        
             } else {
-                 $_SESSION["msg_upload"] .= $msg_txt_erro."Anotação $anotacao_numero do Projeto ".$_SESSION["numprojeto"]."  foi conclu&iacute;do.";
-                 $_SESSION["msg_upload"] .=$msg_txt_erro_final;            
+                /// Arquivo de Anotacao alterado               
+                $_SESSION["msg_upload"] .= $msg_txt_erro."Anotação $anotacao_numero do Projeto ".$_SESSION["numprojeto"]."  foi conclu&iacute;do.";
+                $_SESSION["msg_upload"] .=$msg_txt_erro_final;            
+                ///
+                /// Desativando essa SESSION anotacao_cip_altexc
+                if( isset($_SESSION["anotacao_cip_altexc"]) ) {
+                    unset($_SESSION["anotacao_cip_altexc"]);                                  
+                }
+                ///
             }          
     }
   } /// isset(\$_FILES['relatext']['tmp_name'])
@@ -351,6 +383,7 @@ $estilocss = $_SESSION["estilocss"];
 <meta name="GOOGLEBOT" content="NOARCHIVE"> 
 <link rel="shortcut icon"  href="imagens/pe.ico"  type="image/x-icon" />  
 <meta http-equiv="imagetoolbar" content="no">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>REXP - Alterar Anotação</title>
 <!--  <script type="text/javascript"  language="javascript"   src="../includes/dochange.php" ></script> -->
 <!--  <link type="text/css" href="<?php echo $host_pasta;?>css/estilo.css" rel="stylesheet"  />  -->
@@ -367,10 +400,11 @@ $estilocss = $_SESSION["estilocss"];
 ///   JavaScript Document - para Alterar Anotacao de um Projeto 
 ///
 /****  
-    Define o caminho HTTP  -  20180416
-***/  
+*    Define o caminho HTTP  - 20261125
+*/  
 var raiz_central="<?php echo  $_SESSION["url_central"];?>";    
-///
+var pagina_local="<?php echo  $_SESSION["protocolo"]."://{$_SERVER["HTTP_HOST"]}{$_SERVER['PHP_SELF']}";?>";       
+//
 charset="utf-8";
 ///
 ///  variavel quando ocorrer Erros ou apenas enviar mensagem
@@ -446,6 +480,7 @@ function acentuarAlerts(mensagem) {
 ///
 ///  Verifica se foi selecionado o Projeto
 function ativar(projeto_selec) {
+    ///
     /// Verificando parametro projeto_selec
     if( typeof(projeto_selec)=='undefined' ) var projeto_selec="";
     projeto_selec = trim(projeto_selec);
@@ -513,29 +548,27 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
          var idopcao=trim(idopcao);
          var idopcao_upper=idopcao.toUpperCase();  
     } 
-    /****  
-         Define o caminho HTTP    -  20180615
-    ***/  
-    var raiz_central="<?php echo  $_SESSION["url_central"];?>";       
-    var pagina_local="<?php echo  $_SESSION["protocolo"]."://{$_SERVER["HTTP_HOST"]}{$_SERVER['PHP_SELF']}";?>";       
+    //
 
+  alert(" anotacao_alterar.php/531 --->>  AQUI  -->> 1) idselecproj = "+idselecproj+" -- 2)  idopcao  =  "+idopcao+" -  3) string_array = "+string_array);    
 
- ///   alert("anotacao_alterar.php/456 - idselecproj = "+idselecproj+" --  idopcao  =  "+idopcao+" - string_array = "+string_array);
-    
+ 
     ///  Voltando para o Menu
-    if( idselecproj.toUpperCase()=="APRESENTACAO" ) {                 
-         //// Caso tenha cancelado a alteracao no Projeto do arquivo PDF
-         if( idopcao.toUpperCase()=="VOLTAR" ) {
+    if( idselecproj.toUpperCase()=="APRESENTACAO" ) {    
+        //             
+        // Caso tenha cancelado a alteracao no Projeto do arquivo PDF
+        if( idopcao.toUpperCase()=="VOLTAR" ) {
              /// RETORNAR A PAGINA ALTERAR ANOTACAO DO PROJETO
              location.href=pagina_local;
-         } else {
+        } else {
              /// top.location.href="../menu.php";
              location.href=raiz_central+"menu.php";
-         }
-         return;        
+        }
+        return;        
+        //
     }        
-
-    /// Caso tenha cancelado a Anotacao - LIMPAR
+    //
+    // Caso tenha cancelado a Anotacao - LIMPAR
     if( idselecproj.toUpperCase()=="CANCELAR" ) {                 
          /// Caso tenha cancelado a alteracao da Anotacao do Projeto
          if( idopcao.toUpperCase()=="LIMPAR" ) {
@@ -646,22 +679,22 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
             //   Descartando o titulo do Projeto                     
             if( m_id_name.toUpperCase()=="PROJETO_TITULO" ) continue;
     
- ///  alert("anotacao_alterar.php/326 -  cpo#"+i+"  nome="+m_id_name+"  tipo="+m_id_type+"  valor="+frm.elements[i].value)
+ ////  alert("anotacao_alterar.php/326 -   cpo#"+i+"  -->> nome="+m_id_name+"  -->> tipo="+m_id_type+"   -->>  valor="+frm.elements[i].value+"  -->>  Total =  "+m_elements_total);
  
             ///  SWITCH para verificar o  type da  tag (campo)            
              switch(m_id_type) {
                   case "undefined":
-                  //  case "hidden":                 
-                  //  case "button":
+                  ///  case "hidden":                 
+                  ///  case "button":
                   case "image":
                   case "reset":
                   continue;
              }
              ///  ALERT - para testar o FORM do EXPERIMENTO
              ///  alert(" m_id_name = "+m_id_name+" -  m_id_type = "+m_id_type)
-             if( m_id_type== "checkbox" ) {
-                /// Verifica se o checkbox foi selecionado
-                if( ! elements[i].checked ) var m_erro = 1;
+             if( m_id_type=="checkbox" ) {
+                 /// Verifica se o checkbox foi selecionado
+                 if( ! elements[i].checked ) var m_erro = 1;
              } else if( m_id_type=="password" ) {
                  /// Verifica se a Senha foi digitada
                  m_id_value = trim(document.getElementById(m_id_name).value);
@@ -671,7 +704,7 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
              } else if( m_id_type=="text" ) {  
                   m_id_value = trim(document.getElementById(m_id_name).value);
                   if( m_id_value=="" ) {
-                      var m_erro = 1;       
+                       var m_erro = 1;       
                   }                  
              } else if( m_id_type=="hidden" ) {  
                   m_erro=0;
@@ -797,11 +830,12 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
     ///
     ///  Define o procedimento para processamento dos resultados dp srv_php
     var fndone_alteraranot = function (oXML) { 
-          ///  Recebendo o resultado do php/ajax
+          //
+          //  Recebendo o resultado do php/ajax
           var srv_ret = trim(oXML.responseText);
           var lnip = srv_ret.search(/Nenhum|ERRO:/i);
           
-////  alert(" anotacao_alterar.php/510 -  lnip =  "+lnip+"  \r\n idselecproj = "+idselecproj+"\r\n\r\n - Recebendo resultado do srv_alteraranot="+srv_ret)
+   alert(" anotacao_alterar.php/510 -  lnip =  "+lnip+"  \r\n idselecproj = "+idselecproj+"\r\n\r\n - Recebendo resultado do srv_alteraranot="+srv_ret)
           
           if( lnip==-1 ) {
               if( idselecproj=="DESCARREGAR" ) {
@@ -809,38 +843,12 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
                       document.getElementById("div_out").style.display="block";                  
                       document.getElementById('div_out').innerHTML=srv_ret;
                   }                 
-                 /*
-                 alert("\r\nCaso o Internet Explorer bloqueie o download, fa?a o seguinte:\r\n\r\n Op??o - Via Ferramentas do Internet Explorer\r\n 1 - Abra o Op??es do Internet Explorer e clique na aba Seguran?a.\r\n 2 - Clique no bot?o N?vel Personalizado e dentro de Configura??es de Seguran?a, localize o recurso Downloads \r\n3 - Em: Aviso autom?tico para downloads de arquivo e selecione Habilitar")
-                 srv_ret = trim(srv_ret);
-                 var array_arq = srv_ret.split("%");
-                 self.location.href="../includes/baixar.php?pasta="+encodeURIComponent(array_arq[0])+"&file="+encodeURIComponent(array_arq[1]);
-                 */
+                  ///
               } else if( idselecproj=="DETALHES" ) {
-                  var myArguments = trim(srv_ret);
-                  
- ////    alert("  anotacao_alterar.php/322 -  CORRIFIR  ---  idselecproj = "+idselecproj+"\r\n ->  myArguments = "+myArguments);
-          
-                 return;
-                 
-             ////   var showmodal =  window.showModalDialog("myArguments_anotacao.php?myArguments="+myArguments,myArguments,"dialogWidth:760px;dialogHeight:600px;dialogTop: 50px;resizable:no;status:no;center:yes;help:no;");  
-                  if( window.showModalDialog ) { 
-                       var showmodal =  window.showModalDialog("myArguments_anotacao.php",myArguments,"dialogWidth:760px;dialogHeight:600px;dialogTop: 50px;resizable:no;status:no;center:yes;help:no;");  
-                  } else {
-                       ///  Ativando ID anotacao_escolhida
-                       exoc("anotacao_escolhida",1,myArguments);                   
-                  }                       
-                  /***
-                  if ( showmodal != null)  {                                                                                                                
-                       var array_modal = showmodal.split("#");
-                       if( document.getElementById('div_form')  ) {
-                             if( document.getElementById('id_body')  ) {
-                                  document.getElementById('id_body').setAttribute('style','background-color: #FFFFFF');
-                             }    
-                             document.getElementById('div_form').innerHTML=showmodal;
-                       }                                                                                           
-                  } 
-                  ***/   
-              }  else  if( idselecproj.toUpperCase()=="BUSCA_PROJ" ) {
+                   var myArguments = trim(srv_ret);
+                   return;
+                    ///
+              } else if( idselecproj.toUpperCase()=="BUSCA_PROJ" ) {
                      ///  Ativando function ativar
                     ativar(srv_ret);
                     return;
@@ -850,63 +858,65 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
                     var pos = srv_ret.search(/#/); 
                     if( pos!=-1 ) {
                         var partes=srv_ret.split("#");
-                        
-          ////      alert("  anotacao_alterar.php/355 - idselecproj = "+idselecproj+"\r\n ->   \r\n \r\n   srv_ret = "+srv_ret+" -- partes[0] = "+partes[0]+" -- partes[1] = "+partes[1]);   
-                
                         if( document.getElementById("substituir") ) {
-                            document.getElementById("substituir").style.display="none";                  
+                            document.getElementById("substituir").style.display="none";
                         }                    
-                        //
-                        if( document.getElementById("autor") ) document.getElementById("autor").value=partes[0];
-                        if( document.getElementById("anotador_nome") ) document.getElementById("anotador_nome").innerHTML=partes[1];
+                        ///
+                        if( document.getElementById("autor") ) {
+                             document.getElementById("autor").value=partes[0];   
+                        }
+                        if( document.getElementById("anotador_nome") ) {
+                            document.getElementById("anotador_nome").innerHTML=partes[1];   
+                        }
                     }   
               } else  if( idselecproj.toUpperCase()=="SUBMETER" ) {                  
-                    //  Depois de Alterada a Anotacao
+                    ///  Depois de Alterada a Anotacao
                    document.getElementById('label_msg_erro').style.display="block";    
-                   //  OCULTANDO as divs:  div_form e div_out
+                   ///  OCULTANDO as divs:  div_form e div_out
                    if( document.getElementById('div_form') ) {
-                         document.getElementById('div_form').style.display="none";  
-                         if( document.getElementById('div_out') ) document.getElementById('div_out').style.display="none";  
+                        document.getElementById('div_form').style.display="none";  
+                        if( document.getElementById('div_out') ) {
+                            document.getElementById('div_out').style.display="none";     
+                        }
                    }     
-                   //  Recebendo o Nr. Projeto, Nr. Autor Projeto,  nome do arquivo em PDF e Nr. da Anotacao
+                   /***  Recebendo o Nr. Projeto, Nr. Autor Projeto,  
+                   *         nome do arquivo em PDF e Nr. da Anotacao
+                   */
                    var test_array = srv_ret.split("falta_arquivo_pdf");
                    if( test_array.length>1 ) {
-                          var m_dados_recebidos=test_array[0];
-                          var n_co_autor = test_array[1].split("&");
+                        var m_dados_recebidos=test_array[0];
+                        var n_co_autor = test_array[1].split("&");
                           
-                           //  Passando valores para tag type hidden
-                           document.getElementById('nprojexp').value=n_co_autor[0];
-                           document.getElementById('autor_cod').value=n_co_autor[1];
-                           //  Nome do Arquivo em PDF - campo relatext
-                           var arquivo_pdf = n_co_autor[2];
-                          /*   FORA
-                          if(  n_co_autor.length>2 ) {
-                               //  ID da pagina anotacao_cadastrar.php
-                               if( document.getElementById('anotacao_numero') ) {
-                                  document.getElementById('anotacao_numero').value=n_co_autor[2];                                               
-                               }  
-                          }
-                          */
-                   } else  m_dados_recebidos=test_array[0];
+                        ///  Passando valores para tag type hidden
+                        document.getElementById('nprojexp').value=n_co_autor[0];
+                        document.getElementById('autor_cod').value=n_co_autor[1];
+                        ///  Nome do Arquivo em PDF - campo relatext
+                        var arquivo_pdf = n_co_autor[2];
+                        ///
+                   } else {
+                        m_dados_recebidos=test_array[0];   
+                   }
                    ///
                    document.getElementById('label_msg_erro').innerHTML=m_dados_recebidos;
-                   //    srv_ret=test_array[0];
-                   //    document.getElementById('label_msg_erro').innerHTML=srv_ret;
-                   // Verificar pra nao acusar erro
+                   ///    srv_ret=test_array[0];
+                   ///    document.getElementById('label_msg_erro').innerHTML=srv_ret;
+                   /// Verificar pra nao acusar erro
                    if( document.getElementById('arq_link') ) {
-                        document.getElementById('arq_link').style.display="block";        
+                       document.getElementById('arq_link').style.display="block";        
                    }
-
- /*
-         alert(" anotacao_alterar.php/648  CONTINUAR DAQUI -  lnip =  "+lnip+"  \r\n idselecproj = "+idselecproj+"\r\n\r\n - Recebendo resultado do srv_alteraranot="+srv_ret+"  \r\n\n  n_co_autor =  "+n_co_autor+"  -  n_co_autor[0] = "+n_co_autor[0]+"  -  n_co_autor[1] = "+n_co_autor[1]+"  -  n_co_autor[2] = "+n_co_autor[2]+"  -  n_co_autor[3] = "+n_co_autor[3])
-                   */       
+                   ///
               } else {
-                   document.getElementById('label_msg_erro').style.display="block";    
-                   // document.getElementById('div_out').style.display="none";
+                   ///
+                   if( document.getElementById('label_msg_erro') )  {
+                        document.getElementById('label_msg_erro').style.display="block";    
+                   }
+                   ///
+                   /// document.getElementById('div_out').style.display="none";
                    if( document.getElementById("div_out") ) {
-                       document.getElementById("div_out").style.display="block";                  
-                       document.getElementById('div_out').innerHTML=srv_ret;
-                   }                 
+                        document.getElementById("div_out").style.display="block";                  
+                        document.getElementById('div_out').innerHTML=srv_ret;
+                   } 
+                   ///                
               }
           } else {
                  ///
@@ -939,17 +949,8 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
                               document.getElementById("div_form").style.display="block";   
                         }
                     }
-                    /****
-                     else {
-
-                        if( document.getElementById("div_form") ) {
-                             document.getElementById("div_form").style.display="none";   
-                        }
-                    } 
-                    ***/
                     ///
                 }   
-               /// if( document.getElementById("div_out") )   document.getElementById("div_out").style.display="none";
                 ///
                 document.getElementById('label_msg_erro').style.display="block";
                 document.getElementById('label_msg_erro').innerHTML=srv_ret;
@@ -959,15 +960,11 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
     ///  Define o servidor PHP para consulta do banco de dados
     var srv_php = "srv_alteraranotacao.php";
     var poststr = new String("");
-    /*
-    if( idselecproj.toUpperCase()=="DETALHES" ) {
-        alert(" Final  anotacao_consultar.php/170 -  idselecproj = "+idselecproj+" --  idopcao  =  "+idopcao+" - string_array = "+string_array)      
-    } */
         
-   //  alert("anotacao_alterar.php/641 -idselecproj.toUpperCase() = "+idselecproj.toUpperCase())
+///  alert("anotacao_alterar.php/641 -idselecproj.toUpperCase() = "+idselecproj.toUpperCase())
 
-    //  DESCARREGAR - UPLOAD abrindo o arquivo pdf e  Detalhes da Anotacao do Projeto
-    // if( idselecproj.toUpperCase()=="DESCARREGAR" || idselecproj.toUpperCase()=="DETALHES"   ) {
+    ///  DESCARREGAR - UPLOAD abrindo o arquivo pdf e  Detalhes da Anotacao do Projeto
+    /// if( idselecproj.toUpperCase()=="DESCARREGAR" || idselecproj.toUpperCase()=="DETALHES"   ) {
     var encontrado=idselecproj.search(/BUSCA_PROJ|ordenar/i);  
     ///  Caso encontrou um dos tres nomes 
     if( encontrado!=-1 ) {
@@ -999,29 +996,11 @@ function  consulta_alteraranot(idselecproj, idopcao,string_array){
 
  ///  alert("Ativando final - srv_alteraranot com poststr="+poststr)
 
+    ///  Envaindo dados para o arquivo AJAX 
     xAJAX_alteraranot.connect(srv_php, "POST", poststr, fndone_alteraranot);   
     ///
 }
-///  Verifica se foi selecionado o Projeto
-/****
-function ativar(projeto_selec)  {
-    projeto_selec = trim(projeto_selec);
-    if( document.getElementById("div_out") )  {
-                document.getElementById("div_out").innerHTML="";
-                document.getElementById("div_out").style.display="none";      
-    } 
-    //
-    if( document.getElementById("div_form") )   document.getElementById("div_form").style.display="block";                  
-    //
-    if( projeto_selec.length>0 ) {       
-        document.getElementById("label_msg_erro").style.display="none";    
-        document.getElementById('id_anotacao').style.display="block";
-    } else {
-        document.getElementById("label_msg_erro").style.display="block";    
-        document.getElementById('id_anotacao').style.display="none";       
-    }      
-}
-****/
+/*********  Final -  Cadastro da Anotacao de um  PROJETO   *********/
 ///
 </script>
 <?php
@@ -1162,6 +1141,7 @@ function jsUpload(upload_field) {
 }
 </script>
 </div>
+<!--  Final - DIV abaixo para enviar o ARQUIVO da ANOTACAO   -->
 <!--  DIV abaixo os Dados Antes de pedir o Arquivo para Upload   -->
 <div id="div_form" class="div_form" style="overflow:auto;" >
 <div style="padding-top: .5em;text-align: center;background-color: #FFFFFF;" >
@@ -1169,122 +1149,208 @@ function jsUpload(upload_field) {
 </p>
 </div>
 <?php 
-/// Selecionando o Projeto do Orientador/Usuario
+//
+// Selecionando o Projeto do Orientador/Usuario
 # Aqui está o segredo
-mysqli_query("SET NAMES 'utf8'");
-mysqli_query('SET character_set_connection=utf8');
-mysqli_query('SET character_set_client=utf8');
-mysqli_query('SET character_set_results=utf8');
-///
-if( $permit_pa<=$permit_orientador ) {
+/**
+ *  mysqli_query("SET NAMES 'utf8'");
+ *  mysqli_query('SET character_set_connection=utf8'); 
+ *  mysqli_query('SET character_set_client=utf8'); 
+ *  mysqli_query('SET character_set_results=utf8'); 
+ */
+//  SELECT/MYSQLI
+# Aqui está o segredo
+mysqli_set_charset($_SESSION["conex"], "utf8mb4");
+//
+//
+if( $permit_pa<=$permit_orientador ) {  
+    //
     $sqlcmd = "SELECT a.codigousp,a.nome,b.cip,b.fonterec,b.fonteprojid,b.numprojeto,b.titulo,"
         ."b.anotacao FROM $bd_1.pessoa a, $bd_2.projeto b where a.codigousp=b.autor and "
         ." a.codigousp=".$usuario_conectado." order by b.titulo ";
-} else {
+} else {  
+    //
     $sqlcmd = "SELECT a.codigousp,a.nome,b.cip,b.fonterec,b.fonteprojid,b.numprojeto,b.titulo,"
         ."b.anotacao FROM $bd_1.pessoa a, $bd_2.projeto b where a.codigousp=b.autor and "
         ." b.cip in (select distinct cip from $bd_2.anotador "
         ." where codigo=".$usuario_conectado.")  order by b.titulo ";
 }
+/**  Executar SELECT/MYSQLI */
 $result = mysqli_query($_SESSION["conex"],$sqlcmd); 
-///  Verificando se houve erro no Select/MySql                  
+//
+//  Verificando se houve erro no Select/MySql                  
 if( ! $result ) {
-    //  die('ERRO: Selecionando os projetos autorizados para esse Usu&aacute;rio: '.mysqli_error($_SESSION["conex"]));  
+    /**   die('ERRO: Selecionando os projetos autorizados para esse Usu&aacute;rio: '.mysqli_error($_SESSION["conex"]));      */
+    //  
     /* $msg_erro .= "Selecionando os Projetos autorizados para esse {$_SESSION["usuario_pa_nome"]} - db/mysql:&nbsp; ".mysqli_error($_SESSION["conex"]);
     echo $msg_erro.$msg_final;  */            
     //  Parte do Class                
-    echo $funcoes->mostra_msg_erro("Selecionando os Projetos autorizados para esse {$_SESSION["usuario_pa_nome"]} - db/mysql:&nbsp; ".mysqli_error($_SESSION["conex"]));
+    $terr="Selecionando os Projetos autorizados para esse {$_SESSION["usuario_pa_nome"]} - db/mysqli:&nbsp;";
+    echo $funcoes->mostra_msg_erro("$terr".mysqli_error($_SESSION["conex"]));
     exit();                  
 }
-///  Numero de Projetos Selecionados
-$nprojetos = mysqli_num_rows($result);
-///
+//  Nr. de Projetos Selecionados
+$nprojetos = mysqli_num_rows($result);  
+$_SESSION["nprojetos"] = $nprojetos;  
+//
+if( intval($_SESSION["nprojetos"])>0 ) {  
+     //
+     //  SESSION do Projeto Selecionado para alterar ANotacao
+     if( isset($_SESSION["anotacao_cip_altexc"]) ) {  
+          //
+          $cip_anotacao_escolhida = $_SESSION["anotacao_cip_altexc"];  
+          //
+          $tval=trim($cip_anotacao_escolhida);
+          if( strlen($tval)>0 ) {
+                 ?>
+                 <script  type="text/javascript">
+                     /* <![CDATA[ */
+                     consulta_alteraranot('busca_proj','<?php echo $cip_escolhido;?>','<?php echo $cip_escolhido;?>');
+                    /* ]]> */
+                 </script>
+               <?php
+          }
+          //       
+     }
+     /**  Final - if( isset($_SESSION["anotacao_cip_altexc"]) ) {   */
+     //
+}
+/**  Final - if( intval($_SESSION["nprojetos"])>0 ) {     */
+//
 ?>
 <div class="div_select_busca"  >
-<select name="busca_proj" id="busca_proj"  title="Selecione o Projeto para Busca de Anota&ccedil;&otilde;es" 
-   onchange="javascript: consulta_alteraranot(this.id, this.value,this.value);"  >
+<select name="busca_proj" id="busca_proj"   class="Busca_letrai"  title="Selecione o Projeto para Busca de Anota&ccedil;&otilde;es"  onchange="consulta_alteraranot(this.id, this.value,this.value);"  >
     <!-- Identificacao do Projeto [Fonte][ProcessoNo.][ - Titulo] -->
     <?php 
-        /// Verifica se NAO tem projeto  ou 
+        //
+        // Verifica se NAO tem projeto  ou 
         if( intval($nprojetos)<1 ) {
               echo "<option value='' >N&atilde;o existe Projeto vinculado a esse {$_SESSION["usuario_pa_nome"]}.</option>";
         } else {
-              echo "<option value='' >Selecione o Projeto a ser acessado por esse {$_SESSION["usuario_pa_nome"]} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</option>";
-              ////
-              while( $linha=mysql_fetch_assoc($result) ) {
-                        $_SESSION["cip"]=$linha['cip'];
-                        $_SESSION["anotacao_numero"]=$linha['anotacao']+1;
-                        $autor_nome = $linha['nome'];
-                        /*  Desativado por nao ter valores nos campos fonterec e fonteprojid
-                        $titulo_projeto = htmlentities($linha['fonterec'])."/".ucfirst(htmlentities($linha['fonteprojid']))
-                                          .": ".$linha['titulo'];   */
-                        $fonterec=htmlentities($linha['fonterec']);
-                        $fonteprojid=  ucfirst(htmlentities($linha['fonteprojid']));         
-                         //  PARTES do Titulo do Projeto - dividindo em sete partes 
-                         $partes_antes=6;
-                         $projeto_titulo_parte="";
-                         $palavras_titulo = explode(" ",trim($linha['titulo']));
-                         $contador_palavras=count($palavras_titulo);
-                         for( $i=0; $i<$contador_palavras; $i++  ) {
-                               $projeto_titulo_parte .="{$palavras_titulo[$i]} ";
-                               if( $i==$partes_antes and $contador_palavras>$partes_antes  ) {
-                                    $projeto_titulo_parte=trim($projeto_titulo_parte);
-                                    $tamanho_campo=strlen($projeto_titulo_parte);
-                                    if( $tamanho_campo>40  ) $projeto_titulo_parte.="...";
-                                  //  $projeto_titulo_parte .="<span style='font-weight: bold;font-size: large;' >...</span>";
-                                    break;
+             //
+             $usuario_pa_nome = $_SESSION["usuario_pa_nome"];
+             echo "<option value='' >Selecione o Projeto a ser acessado por esse {$usuario_pa_nome} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</option>";
+             //
+             // MYSQLI - Percorrendo os registros
+             //
+             while( $linha = mysqli_fetch_assoc($result)) {
+                  //
+                  $_SESSION["cip"] = $linha['cip'];
+                  $_SESSION["anotacao_numero"] = (int)$linha['anotacao'] + 1;   
+                  //
+                  $autor_nome = $linha['nome'];
+                  /**  
+                   *   Tratamento dos campos do projeto.
+                   *   Mantendo os dados originais em UTF-8.
+                   */
+                    $fonterec = trim($linha['fonterec']);
+                    $fonteprojid = trim($linha['fonteprojid']);  
+                    //
+                    if ($fonteprojid !== '') {
+                        $fonteprojid = mb_strtoupper(
+                            mb_substr($fonteprojid, 0, 1, 'UTF-8'),
+                            'UTF-8'
+                        ) . mb_substr($fonteprojid, 1, null, 'UTF-8');
+                    }
+                    //
+                    // PARTES do Titulo do Projeto - dividindo em sete partes
+                    $partes_antes = 6;
+                    $projeto_titulo_parte = "";
+                    //
+                    $palavras_titulo = preg_split(
+                        '/\s+/u',
+                        trim($linha['titulo'])
+                    );
+                    $contador_palavras = count($palavras_titulo);
+                    for( $i = 0; $i < $contador_palavras; $i++) {
+                         // 
+                         $projeto_titulo_parte .= $palavras_titulo[$i] . " ";
+                         if( $i == $partes_antes && $contador_palavras > $partes_antes) {
+                              //
+                              $projeto_titulo_parte = trim($projeto_titulo_parte);
+                              $tamanho_campo = mb_strlen(
+                                    $projeto_titulo_parte,
+                                    'UTF-8'
+                              );
+                              //
+                              if ($tamanho_campo > 40) {
+                                   $projeto_titulo_parte .= "...";
                                }
-                         }
-                         ///  Definindo o Titulo do Projeto
-                         $titulo_projeto="";
-                         if( strlen(trim($fonterec))>=1  ) {
-                               $titulo_projeto.= $fonterec."/";
-                         }
-                         if( strlen(trim($fonteprojid))>=1  ) {
-                              $titulo_projeto.= $fonteprojid.": ";
-                         }
-                         $titulo_projeto .= trim($projeto_titulo_parte);                    
-                        ///  Usando esse option para incluir espaco sobre linhas
-                        ///  echo  "<option value='' disabled ></option>";                  
-                        /*
-                        echo "<option  value=".$linha['cip']."  title='Orientador do Projeto: $autor_nome' >"
-                               .mb_convert_encoding($titulo_projeto, 'ISO-8859-1', 'UTF-8')."&nbsp;&nbsp;</option>";   
-                        */
-                        echo "<option  value=".$linha['cip']."  title='Orientador do Projeto: $autor_nome' >";
-                        /* IMPORTANTE: Detectar codificacao  de caracteres  - 20171005   */
-                        $codigo_caracter=mb_detect_encoding($titulo_projeto);
-                      ///  if( trim(strtoupper($codigo_caracter))!="UTF8" ) {
-                            //// echo mb_convert_encoding(htmlentities($titulo_projeto), 'ISO-8859-1', 'UTF-8')."&nbsp;&nbsp;</option>";
-                           ///     echo  htmlentities("$titulo_projeto")."&nbsp;&nbsp;</option>";
-                             ///   echo  $titulo_projeto."&nbsp;&nbsp;</option>";
-                             /// echo mb_convert_encoding($titulo_projeto, 'ISO-8859-1', 'UTF-8')."&nbsp;&nbsp;</option>";
-                              echo $titulo_projeto."&nbsp;&nbsp;</option>";
-                             /***
-                        } else {
-                            echo  $titulo_projeto."&nbsp;&nbsp;</option>";                                  
-                        }
-                        ***/
-                        ////    
-              }
+                               break;
+                         }  
+                         //
+                    }  
+                    /**  Fomal - for ($i = 0; $i < $contador_palavras; $i++) {  */ 
+                    //
+                    //  Definindo o Titulo do Projeto
+                    $titulo_projeto = "";
+                    if (mb_strlen(trim($fonterec), 'UTF-8') >= 1) {
+                        $titulo_projeto .= $fonterec . "/";
+                    }
+                    //
+                    if (mb_strlen(trim($fonteprojid), 'UTF-8') >= 1) {
+                        $titulo_projeto .= $fonteprojid . ": ";
+                    }
+                    $titulo_projeto .= trim($projeto_titulo_parte);  
+                    //
+                    // Verificando o projeto selecionado
+                    $selected_projeto = "";
+                    if (
+                        isset($_SESSION["anotacao_cip_altexc"]) &&
+                        isset($cip_escolhido) &&
+                        $cip_escolhido == $linha['cip']
+                    ) {
+                        $selected_projeto = "selected='selected'";
+                    }
+                    //
+                    // Proteção dos dados para exibição no HTML
+                    $cip_html = htmlspecialchars(
+                        (string)$linha['cip'],
+                        ENT_QUOTES | ENT_SUBSTITUTE,
+                        'UTF-8'
+                    );
+                    //
+                    $autor_html = htmlspecialchars(
+                        $autor_nome,
+                        ENT_QUOTES | ENT_SUBSTITUTE,
+                        'UTF-8'
+                    );
+                    //
+                    $titulo_html = htmlspecialchars(
+                        $titulo_projeto,
+                        ENT_QUOTES | ENT_SUBSTITUTE,
+                        'UTF-8'
+                    );
+                    //
+                    // Exibindo o OPTION
+                    echo "<option value='{$cip_html}' {$selected_projeto} ";
+                    echo "title='Orientador do Projeto: {$autor_html}'>";
+                    echo $titulo_html . "&nbsp;&nbsp;</option>";
+                    //
+             }
+             /**  Final - while( $linha = mysqli_fetch_assoc($result)) {  */
+             //
         }
+        //
         ?>
         </select>
 </div>
 <?php
-///   Conectar - CODIGO/USP
-///  $elemento=5; $elemento2=6;
-///
+//
+//   Conectar - CODIGO/USP
+//  $elemento=5; $elemento2=6;
+//
 //  Selecionar as anotacoes de projeto pelo campo desejado
 $opcao_cpos = Array("ano_inicio","ano_final","anotacao") ;
 $opcao_ncpos = count($opcao_cpos);                
 //
-///  Salvar letrais iniciais em um conjunto para facilitar a busca
-/////  $m_anotacoes=mb_convert_encoding("Anotações", 'ISO-8859-1', 'UTF-8');
+//  Salvar letrais iniciais em um conjunto para facilitar a busca
+//  $m_anotacoes=mb_convert_encoding("Anotações", 'ISO-8859-1', 'UTF-8');
 $m_anotacoes="Anotações";
-///
+//
 ?>
 <div id="id_anotacao" style="display: none;text-align: center;" >
-<p class="titulo_usp2" >
+<p class="titulo_usp" >
 Mostrar&nbsp;<?php echo $m_anotacoes;?>&nbsp;</p>
 <div align="center" style="padding-top:0px; padding-bottom: 5px;margin-left: 40%;margin-right: 40%;" >
  <!-- tag Select para ordenar  -->
@@ -1297,7 +1363,7 @@ Mostrar&nbsp;<?php echo $m_anotacoes;?>&nbsp;</p>
 </select>
 <!--  Final - tag Select para ordenar  -->
 </div>   
-<p class='titulo_usp2' style='margin: 0px; padding: 2px 0px 0px; line-height:normal;' >Lista de Anota&ccedil;&otilde;es de Projeto</p>
+<p class='titulo_usp' style='margin: 0px; padding: 2px 0px 0px; line-height:normal;' >Lista de Anota&ccedil;&otilde;es desse Projeto</p>
 <?php
 } else {
    echo  "<p  class='titulo_usp' >Usu&aacute;rio n&atilde;o autorizado</p>";
@@ -1330,5 +1396,4 @@ Mostrar&nbsp;<?php echo $m_anotacoes;?>&nbsp;</p>
 <!-- Final da PAGINA -->
 </body>
 </html>
-
 

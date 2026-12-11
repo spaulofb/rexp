@@ -1,7 +1,8 @@
 <?php
-///  AJAX da opcao Alterar  - Servidor PHP para alterar Anotacao do PROJETO
-///
-///  LAFB&SPFB110908.1151
+//
+//  AJAX da opcao Alterar  - Servidor PHP para alterar Anotacao do PROJETO
+//
+//  LAFB&SPFB110908.1151
 #
 ob_start(); /* Evitando warning */
 ///
@@ -178,7 +179,7 @@ if( preg_match('/\A(DESCARREGAR|SUBSTITUIR)\z/iu', $opcao_maiusc) === 1 ) {
             AND a.numero = ?
         ";
         $stmt = $conex->prepare($sql);
-        if (!$stmt) {
+        if( !$stmt ) {
             throw new RuntimeException('Erro ao preparar consulta: ' . $conex->error);
         }
         $stmt->bind_param('sii', $cip, $cip, $n_anotacao);
@@ -901,12 +902,13 @@ exit();
      echo $confirmar1;
      ///               
      exit();
+     //
 }
-/**********   Final -  ANOTACAO ESCOLHIDA -  DETALHES   **********/
+/*****  Final -  ANOTACAO ESCOLHIDA -  DETALHES   ***/
 //
-//  RECEBENDO OS DADOS E ALTERANDO A ANOTACAO DO PROJETO - Fase Final
+/**   RECEBENDO OS DADOS E ALTERANDO A ANOTACAO DO PROJETO - Fase Final   */
 //  if( $opcao_maiusc=="SUBMETER" )  {
-if( preg_match('/\A(SUBMETER)\z/iu', $opcao_maiusc)===1 )  {     
+if( preg_match('/\A(SUBMETER)\z/iu',$opcao_maiusc)===1 ) {     
      // 
      $m_erro=0;
      if( isset($array_temp) ) unset($array_temp); 
@@ -943,16 +945,18 @@ if( preg_match('/\A(SUBMETER)\z/iu', $opcao_maiusc)===1 )  {
      //
      /**   Verificar se tem outra Anotacao desse mesmo Projeto com campos duplicados    */
      $n_registros=mysqli_num_rows($result_alt_anot);
+     //
 
 
+/**
+ *    echo "ERRO: srv_alteraranotacao/949 -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<---  \$titulo = $titulo  <br> "
+ *        ."  --->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>"
+ *              ." <br>  \$n_registros = $n_registros   " ;
+ *    exit();  
+ */
 
-echo "ERRO: srv_alteraranotacao/949 -->> SUBMETER  -->>  \$opcao_maiusc = $opcao_maiusc <<---  \$titulo = $titulo  <br> "
-         ."  --->>  $arq_tab_altera_anotacao  <<<--->>>     count \$array_pa  =  <b>".count($array_pa)."</b>"
-         ." <br>  \$n_registros = $n_registros   " ;
-exit();
-
-
-
+         
+    //
     /** Verifica Nr. de Registros   */
      if( intval($n_registros)>=1  ) {
           $terr="Duplicata:&nbsp;Outra Anota&ccedil;&atilde;o com o mesmo T&iacute;tulo";
@@ -964,83 +968,162 @@ exit();
      /**   MELHOR jeito de acertar a acentuacao - html_entity_decode    
       *  Essa variavel arq_pdf veio do FORM igual ao campo da tabela anotacao ->  relatext           
      */    
-     $n_erro=0;
      //
-     //  START a transaction - ex. procedure    
-     $commit = "commit";
-     ///  Execute the queries 
-     ///  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
-     ///   - Use mysql_select_db() ou mysqli_query()
-     true /* LOCK TABLES removido: trava MyISAM invalida/sem UNLOCK */;
-     ///  $sqlcmd="UPDATE $bd_2.projeto  (".$_SESSION["campos_nome"].") values(".$_SESSION["campos_valor"].") ";       
-     $texto="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
-             ." Projeto {$_SESSION["numprojeto"]} do "
-             ." Autor {$_SESSION["nome_autor_projeto"]} <b>N&Atilde;O</b> foi alterada.";
-     ///
-     $sqlcmd="UPDATE $bd_2.anotacao SET autor=$autor,titulo='$titulo',  "
-                  ." testemunha1=$testemunha1,testemunha2=$testemunha2,data='$data'  "
-                  ." WHERE projeto={$_SESSION["projeto_cip"]} and numero={$_SESSION["n_anotacao"]} ";
-     ///                      
-     $success=mysqli_query($_SESSION["conex"],$sqlcmd); 
-     ///  Nota: Se voce esta usando transacoes, voce deve chamar mysql_affected_rows() apos sua query 
-     ///        INSERT, UPDATE, ou DELETE, nao depois de commit.  - IMPORTANTE
-     $numero_registros=mysql_affected_rows();
-     ///  Complete the transaction 
-     if( $success ) { 
-          ///  Alterando os dados da Tabela anotacao
-          ///  $numero_registros=mysqli_num_rows($success);           
-          $commit='commit';                                  
-          if( $numero_registros<1 ) {
-               $n_erro=1;
-               $commit='rollback';
-               echo $funcoes->mostra_msg_erro($texto);
-          }
-     } else {
-         $n_erro=1;
-         ///  $msg_erro .="&nbsp;Projeto <b>N&Atilde;O</b> foi alterado. ERRO#1 = ".mysqli_error($_SESSION["conex"]).$msg_final;                 
-         $commit='rollback';                                  
-         if( ! $success  ) {
-              echo $funcoes->mostra_msg_erro("$texto - db/mysql:&nbsp; ".mysqli_error($_SESSION["conex"]));
-         } else {
-             ///  $numero_registros=mysqli_num_rows($success);
-             if( $numero_registros<1 ) {
-                  echo $funcoes->mostra_msg_erro($texto);
-             }
-         }      
-     } 
-     /// Final - do IF success  Else                  
-     mysqli_query($commit);
-     ///
-     ///  Correto para comparar tem que ser com  == 
-     if( intval($n_erro)<1 ) {
+     // Continuação: tabela anotacao para ALTERAR
+     //
+     $n_erro = 0;
+     $numero_registros = 0;
+     $success = false;
+     $stmt = null;
+     $transacao_iniciada = false;
+     //
+     // Faz os erros do MySQLi gerarem exceções.
+     /**   Preferencialmente, configure isso uma vez no arquivo de conexão.  */
+     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+     //
+     $texto = "Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
+          . "Projeto {$_SESSION["numprojeto"]} do "
+          . "Autor {$_SESSION["nome_autor_projeto"]} "
+          . "<b>N&Atilde;O</b> foi alterada.";
+     //
+     try {
          //
-         //  Data de hoje e horario  
-         $data_atual=date("Y-m-d H:i:s"); 
+         // Inicia a transação.
          //
-         //  Tabela anotacao alterada 
-         // Antes
-        /**
-        *     $msg_ok .="<p class='titulo_alterar' >";"
-        *     $msg_ok .="Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do Projeto $numprojeto do "
-        *           ." autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
-        *      $msg_ok .="Arquivo:&nbsp; $relatproj original em formato PDF (Substituir?)</p>".$msg_final;
-        *                  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
-        */
+         mysqli_begin_transaction($_SESSION["conex"]);
+         $transacao_iniciada = true;
+         //
+         // O nome do banco não pode ser passado como parâmetro ?.
+         // $bd_2 deve vir da configuração do sistema, não do formulário.
+         //
+         // $banco_sql = "`" . str_replace("`", "``", $bd_2) . "`";
+         $banco_sql = "$bd_2";
+         $sqlcmd = "UPDATE $banco_sql.`anotacao`
+                SET autor = ?,
+                    titulo = ?,
+                    testemunha1 = ?,
+                    testemunha2 = ?,
+                    data = ?
+                WHERE projeto = ?
+                    AND numero = ?";
+         //
+         $stmt = mysqli_prepare($_SESSION["conex"], $sqlcmd);
+         if( !$stmt ) {
+            $terr='Erro ao preparar consulta: ';
+            throw new RuntimeException('Erro ao preparar consulta: '.$_SESSION["conex"]->error);
+         }   
+         /**  Final - if( !$stmt ) {  */
+         //
+         // Considerando que autor, testemunhas, projeto e numero
+         // são campos numéricos inteiros.
+         //
+         $projeto_cip = $_SESSION["projeto_cip"];
+         $n_anotacao = $_SESSION["n_anotacao"];
+         //
+         /** IMPORTANTE: mysqli_stmt - dois modos
+          *      mysqli_stmt = $stmt
+         *  $stmt->bind_param('isiisii', $autor, $titulo, $testemunha1, $testemunha2, $data, $projeto_cip, $n_anotacao);
+         */
+         mysqli_stmt_bind_param(
+             $stmt,
+             "isiisii",
+             $autor,
+             $titulo,
+             $testemunha1,
+             $testemunha2,
+             $data,
+             $projeto_cip,
+             $n_anotacao
+         );
+         //
+         $success = mysqli_stmt_execute($stmt);
+         //
+         /**   Consultar imediatamente após o UPDATE, antes do COMMIT.  */
+         //
+         $numero_registros = mysqli_affected_rows($_SESSION["conex"]);
+         //
+         // Zero registros alterados não é, por si só, erro de SQL.
+         //
+         mysqli_commit($_SESSION["conex"]);
+         $transacao_iniciada = false;
+         //
+    } catch (mysqli_sql_exception $e) {
         //
-         ///  Depois com Class  -  20261210
-         $texto_ok ="<p class='titulo_alterar' >"
-                  ."Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
-                  ." Projeto {$_SESSION["numprojeto"]} do autor {$_SESSION["nome_autor_projeto"]} foi alterado.<br><br>";
-         $texto_ok .="Arquivo:&nbsp; {$_SESSION["relatext_orig"]} original em formato PDF (Substituir?)</p>";
-         $texto_ok .="falta_arquivo_pdf".$_SESSION["projeto_cip"]."&".$_SESSION["autor_projeto"]."&".$_SESSION["relatext_orig"]."&".$_SESSION["n_anotacao"];
-         echo $funcoes->mostra_msg_ok($texto_ok);
-         //
-         //  echo  $msg_ok."falta_arquivo_pdf".$numprojeto."&".$autor."&".$relatproj;
-         //  Efetiva a transa??o nos duas tabelas (anotacao e projeto)   
-         //
-     }   
-     //
+        $n_erro = 1;
+        $success = false;
+        //
+        if( $transacao_iniciada ) {
+            try {
+                mysqli_rollback($_SESSION["conex"]);
+            } catch (mysqli_sql_exception $erro_rollback) {
+                error_log(
+                    "Erro no rollback da anotacao: "
+                    . $erro_rollback->getMessage()
+                );
+            }
+            //
+        }
+        /**  Final - if( $transacao_iniciada ) {  */
+        //
+        // Registra os detalhes no log, sem expor o banco ao usuário.
+        error_log("Erro ao atualizar anotacao: " . $e->getMessage());  
+        //
+        echo $funcoes->mostra_msg_erro($texto);
+        //
+    } finally {   
+        //
+        if( $stmt instanceof mysqli_stmt ) {
+             mysqli_stmt_close($stmt);
+        }
+        //
+    }
+    //
+    // Exibe a mensagem somente se não houve erro.
+    //
+    if( $n_erro == 0 && $success ) {
+        //
+        // Data de hoje e horário.
+        //
+        $data_atual = date("Y-m-d H:i:s");
+        //
+        if( $numero_registros > 0) {
+            //
+            $texto_ok = "<p class='titulo_alterar'>"
+                    . "Anota&ccedil;&atilde;o {$_SESSION["n_anotacao"]} do "
+                    . "Projeto {$_SESSION["numprojeto"]} do "
+                    . "autor {$_SESSION["nome_autor_projeto"]} "
+                    . "foi alterada.<br><br>";  
+            //
+        } else {
+            //
+            $texto_ok = "<p class='titulo_alterar'>"
+                    . "O UPDATE da anota&ccedil;&atilde;o "
+                    . "{$_SESSION["n_anotacao"]} do "
+                    . "Projeto {$_SESSION["numprojeto"]} "
+                    . "foi executado sem erro, mas nenhum registro "
+                    . "foi modificado.<br>"
+                    . "Os dados podem ser iguais aos j&aacute; gravados "
+                    . "ou a anota&ccedil;&atilde;o pode n&atilde;o ter "
+                    . "sido encontrada.<br><br>";
+            //
+        }
+        //
+        $texto_ok .= "Arquivo:&nbsp; {$_SESSION["relatext_orig"]} "
+                . "original em formato PDF (Substituir?)</p>";  
+        //
+        /**   Mantém o marcador utilizado pelo seu sistema.  */
+        $texto_ok .= "falta_arquivo_pdf"
+                . $_SESSION["projeto_cip"] . "&"
+                . $_SESSION["autor_projeto"] . "&"
+                . $_SESSION["relatext_orig"] . "&"
+                . $_SESSION["n_anotacao"];
+        //
+        echo $funcoes->mostra_msg_ok($texto_ok);
+        //
+    }
+    //   
 }   
+/**  Final - if( preg_match('/\A(SUBMETER)\z/iu',$opcao_maiusc)===1 ) {  */
 //
 #
 ob_end_flush(); 

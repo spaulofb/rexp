@@ -107,6 +107,7 @@ if( isset($_POST['fileframe']) ) {
     //
     $_SESSION["div_form"]="none";
     include("{$_SESSION["incluir_arq"]}includes/functions.php");  
+    //
     //  NOME TEMPOR?RIO NO SERVIDOR
    if( isset($_FILES['relatext']['tmp_name']) ) {
         //
@@ -120,11 +121,11 @@ if( isset($_POST['fileframe']) ) {
         include("/var/www/cgi-bin/php_include/ajax/includes/conectar.php");
         $db_select = mysql_select_db($db_array[$elemento],$lnkcon);
         ***/
-        ///
-        $select_numprojeto = mysqli_query("SELECT numprojeto,autor FROM $bd_2.projeto 
-                                           WHERE cip=$nprojexp  ");
         //
-        if( ! $select_numprojeto ) {
+        $proc="SELECT numprojeto,autor FROM $bd_2.projeto WHERE cip=$nprojexp ";
+        $snumprojeto = mysqli_query($_SESSION["conex"],"$proc");
+        //
+        if( ! $snumprojeto ) {
              //
              //  die('ERRO: Select projeto campo numprojeto - falha: '.mysqli_error($_SESSION["conex"]));              
              //  Partes Class - includes/autoload_class.php  e  funcoes.class.php  - IMPORTANTE
@@ -132,38 +133,45 @@ if( isset($_POST['fileframe']) ) {
              exit();
         }
         //
-        $_SESSION["numprojeto"]=mysql_result($select_numprojeto,0,"numprojeto");
+        $_SESSION["numprojeto"]=mysqli_result($snumprojeto,0,"numprojeto");
         $numprojeto=$_SESSION["numprojeto"];
-        $projeto_autor=mysql_result($select_numprojeto,0,"autor");
+        $projeto_autor=mysqli_result($snumprojeto,0,"autor");
         // 
-        if( isset($select_numprojeto) ) {
-             //   mysqli_free_result($select_numprojeto);      
-             unset($select_numprojeto);      
+        /** Desativa variavel  */
+        if( isset($snumprojeto) ) {
+             //   mysqli_free_result($snumprojeto);      
+             unset($snumprojeto);      
         }  
         $_SESSION["display_arq"]='block';  
         //
         /** Conjunto de arquivos - ver tamanho total dos arquivos ***/
-       $tam_total_arqs=0; $files_array= array(); 
-       $conta_arquivos = count($_FILES['relatext']['tmp_name']);    
-       //  Verificando se existe diretorio
-       $msg_txt_erro =  "<p "
+        $tam_total_arqs=0; $files_array= array(); 
+        //  $conta_arquivos = count($_FILES['relatext']['tmp_name']);    
+        $tmp_name       = $_FILES['relatext']['tmp_name'] ?? null;
+        $conta_arquivos = is_array($tmp_name) ? count($tmp_name) : (isset($tmp_name) ? 1 : 0);
+        //
+        //  Verificando se existe diretorio
+        $msg_txt_erro =  "<p "
                ." style='text-align: center; font-size: small; font-family: Verdana, Arial, Helvetica, sans-serif, Times, Georgia; font-weight:bolder;' >";
-       $msg_txt_erro_final = "</p>";
-       if( intval($conta_arquivos)<1 ) {
+        $msg_txt_erro_final = "</p>";
+        //  
+        if( intval($conta_arquivos)<1 ) {
             $_SESSION["msg_upload"] = $msg_txt_erro."ERRO: Falta enviar arquivo.".$msg_txt_erro_final;
             $_SESSION["result"]='FALSE'; 
             $erros="ERRO";
-       } 
-       //
-       //    Esse For abaixo para acrescentar diretorios caso nao tenha
-       //  if ( $tamanho_dir[0]<1  or  !file_exists($_SESSION["dir"]) ) {  //  Tem que ser maior que 8 bytes
-       for( $n=1; $n<3 ; $n++ ) {                
-            ///  if( $n==1 )    $_SESSION["dir"] = "/var/www/html/rexp3/doctos_img/A".$_POST["autor_cod"];
-            ///  if( $n==1 )  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$_POST["autor_cod"];
+        } 
+        //
+        //  Esse For abaixo para acrescentar diretorios caso nao tenha
+        /**   if ( $tamanho_dir[0]<1  or  !file_exists($_SESSION["dir"]) ) {  //  Tem que ser maior que 8 bytes   */
+        for( $n=1; $n<3 ; $n++ ) {                
+            /**
+             *  if( $n==1 )    $_SESSION["dir"] = "/var/www/html/rexp3/doctos_img/A".$_POST["autor_cod"];
+             *   if( $n==1 )  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$_POST["autor_cod"];
+             */
             if( intval($n)==1 ) {
                 //
                 //  $_SESSION["dir"] = "/var/www/html".$_SESSION["pasta_raiz"]."doctos_img/A".$projeto_autor;  
-               $_SESSION["dir"] = "{$_SESSION["incluir_arq"]}doctos_img/A".$projeto_autor;  
+                $_SESSION["dir"] = "{$_SESSION["incluir_arq"]}doctos_img/A".$projeto_autor;  
             } 
            if( intval($n)==2 ) {
                 $_SESSION["dir"] .= "/anotacao/";        
@@ -182,6 +190,7 @@ if( isset($_POST['fileframe']) ) {
            }
            //
         }
+        /** Final - for( $n=1; $n<3 ; $n++ ) {   */
         //    
         // tamanho em bytes do diretorio
         $tamanho_dir = shell_exec("/usr/bin/du  ".$_SESSION["dir"]);  
@@ -194,176 +203,193 @@ if( isset($_POST['fileframe']) ) {
         //
         $total_dir_arq = $tamanho_dir[0]+$tam_total_arqs;
         //
-    /*** o tamanho maximo no arquivo configurado no  php.ini ***/
-    /* $ini_max = str_replace('M', '', ini_get('upload_max_filesize'));
-          $upload_max = ($ini_max * 1024)*1000000;
-    */
-    /***  an array to hold messages   ***/
-   //  $messages=array(); 
-    $files_size= array(); $files_date= array();         
-    /*** check if a file has been submitted ***/                                           
-    if( $_SESSION["result"]=='OK' )  {
-        /***  tamanho maximo do arquivo admitido em bytes   ***/
-        $max_file_size = 524288000; /// bytes - B
-        $espaco_em_disco = $max_file_size-$tamanho_dir[0];
-        if ( $espaco_em_disco<1024 ) $tipo_tamanho = "bytes";
-        if ( $espaco_em_disco>1024 and  $espaco_em_disco<1024000 ) {
-             $tipo_tamanho = "KB"; $espaco_em_disco= intval($espaco_em_disco/1024);
-           } else if ( $espaco_em_disco>=1024000 ) {
-                $tipo_tamanho = "MB"; $espaco_em_disco= intval($espaco_em_disco/1024000);
-        }
-        ///
-        if( $total_dir_arq > $max_file_size ) {
-             $erros='ERRO';
-             $result_msg= "No tem espa&ccedil;o no disco para esse arquivo. Cancelado\\n";
-             $result_msg .= "       espa&ccedil;o disponvel no disco  de ".$espaco_em_disco." $tipo_tamanho\\n";
-             $_SESSION["msg_upload"] = $msg_txt_erro.$result_msg.$msg_txt_erro_final;
-        }      
-        /** loop atraves do conjunto de arquivos ***/
-        //  verifica se o arquivo esta no conjunto (array)
-        if( !is_uploaded_file($_FILES['relatext']['tmp_name']) ) {
-               /// $messages[]="Arquivo n&atilde;o armazenado\n"; 
-               $_SESSION["msg_upload"] = $msg_txt_erro."Arquivo n&atilde;o armazenado\n".$msg_txt_erro_final;
-               ///  $erros[]='ERRO';
+
+
+        
+echo "ERRO:  anotacao_alterar/209  -->>  CONTINUAR UPLOAD   \$conta_arquivos =<b> $conta_arquivos </b>  "
+     ."<br>  \$tam_total_arqs = $tam_total_arqs  <<-->>   \$total_dir_arq = $total_dir_arq   ";
+exit();
+
+
+
+
+
+
+        /*** o tamanho maximo no arquivo configurado no  php.ini ***/
+        /* $ini_max = str_replace('M', '', ini_get('upload_max_filesize'));
+         *      $upload_max = ($ini_max * 1024)*1000000;
+        */
+        /***  an array to hold messages   */
+        //  $messages=array(); 
+        $files_size= array(); $files_date= array();         
+        //
+        /*** check if a file has been submitted ***/                                           
+        if( $_SESSION["result"]=='OK' ) {
+            //
+            /***  tamanho maximo do arquivo admitido em bytes   ***/
+            $max_file_size = 524288000; /// bytes - B
+            $espaco_em_disco = $max_file_size-$tamanho_dir[0];
+            if ( $espaco_em_disco<1024 ) $tipo_tamanho = "bytes";
+            if ( $espaco_em_disco>1024 and  $espaco_em_disco<1024000 ) {
+                $tipo_tamanho = "KB"; $espaco_em_disco= intval($espaco_em_disco/1024);
+            } else if ( $espaco_em_disco>=1024000 ) {
+                    $tipo_tamanho = "MB"; $espaco_em_disco= intval($espaco_em_disco/1024000);
+            }
+            ///
+            if( $total_dir_arq > $max_file_size ) {
+                $erros='ERRO';
+                $result_msg= "No tem espa&ccedil;o no disco para esse arquivo. Cancelado\\n";
+                $result_msg .= "       espa&ccedil;o disponvel no disco  de ".$espaco_em_disco." $tipo_tamanho\\n";
+                $_SESSION["msg_upload"] = $msg_txt_erro.$result_msg.$msg_txt_erro_final;
+            }      
+            /** loop atraves do conjunto de arquivos ***/
+            //  verifica se o arquivo esta no conjunto (array)
+            if( !is_uploaded_file($_FILES['relatext']['tmp_name']) ) {
+                //
+                // $messages[]="Arquivo n&atilde;o armazenado\n"; 
+                $_SESSION["msg_upload"] = $msg_txt_erro."Arquivo n&atilde;o armazenado\n".$msg_txt_erro_final;
+                //  $erros[]='ERRO';
                 $_SESSION["erros"] = $erros='ERRO';
-        } elseif( $_FILES['relatext']['tmp_name'] > $max_file_size )  {
-              /// verifica se o arquivo menor que o tamanho maximo permitido
-              $_SESSION["msg_upload"]= $msg_txt_erro."O arquivo excedeu o tamanho limite permitido $max_file_size $tipo_tamanho ";
-              $_SESSION["msg_upload"].=$msg_txt_erro_final;
-               $_SESSION["erros"] = $erros='ERRO';
-        } else {
-              /****
-                   $local_arq0 = $_SESSION["dir"].$filename;                 
-                   $nprojexp=$_POST["nprojexp"]; 
-                   $anotacao_numero=$_POST["anotacao_numero"];         ***/
-              ///  REMOVENDO O ARQUIVO DA ANOTACAO/PDF  ANTERIOR CASO EXISTA
-              if( isset($_SESSION["relatext_orig"])  ) {
-                   if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  
-                        //
-                        //  Primeiro verifica se o arquivo anterior existe para depois remover
-                        $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
-                        $dir_rel_iso = mb_convert_encoding($dir_relatext_orig, 'ISO-8859-1', 'UTF-8');
-                        //
-                        if( file_exists($dir_rel_iso) ) {   
-                              //
-                              // unlink($dir_relatext_orig);
-                              /**      unlink(mb_convert_encoding("$dir_relatext_orig"), 'ISO-8859-1', 'UTF-8');  */  
-                              unlink($dir_rel_iso);
-                              //
-                         } 
-                         //
-                   }
-                   //
-              }
-              /** FINAL - REMOVENDO O ARQUIVO DA ANOTACAO/PDF ANTERIOR CASO EXISTA   */
-              //
-              // copia o arquivo para o diretorio especificado
-              //  Arquivo comecando com a Letra A (Anotacao) e P (Projeto)
-              $ver_num_anotacaook=0; 
-              if( isset($_POST["anotacao_numero"]) ) {
-                   //
-                   if( strlen(trim($_POST["anotacao_numero"]))>0 ) {
-                         $ver_num_anotacaook=1; 
-                         $anotacao_numero=$_POST["anotacao_numero"];
-                   } 
-                   //
-              }
-              if( intval($ver_num_anotacaook)<1 ) {
-                  if( isset($_SESSION["n_anotacao"]) ) {
-                     if( strlen(trim($_SESSION["n_anotacao"]))>0 ) {
-                          $ver_num_anotacaook=1; 
-                          $anotacao_numero=$_SESSION["n_anotacao"];
-                     } 
-                  }
-              }
-              ///   Caso NAO numero da Anotacao
-              if( intval($ver_num_anotacaook)<1 ) {
-                     echo "ERRO GRAVE CONSULTAR ADMINISTRADOR/PROGRAMADOR.";
-                     exit();     
-              }    
-              ///  Numero do Projeto dessa Anotacao
-              $nprojexp=$_POST["nprojexp"]; 
-              /***
-              $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_".$_FILES['relatext']['name'];
-              ***/
-              $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_";
-              $filename .=mb_convert_encoding($_FILES['relatext']["name"], 'ISO-8859-1', 'UTF-8'); 
-              $dir_filename=$_SESSION["dir"].$filename;
-              $relatext_tmp_name=$_FILES['relatext']['tmp_name'];
-              $arqnovook=$_SESSION["dir"].$filename;
-              if( @copy($_FILES['relatext']['tmp_name'],$_SESSION["dir"].$filename) )  {
-                     /*** give praise and thanks to the php gods ***/
-                     $erros='';
-                     $_SESSION["msg_upload"]= $msg_txt_erro."Arquivo: ".$_FILES['relatext']['name'].' foi armazenado&nbsp;';
-                      $_SESSION["msg_upload"].=$msg_txt_erro_final;
-                     $files_array[]=$_FILES['relatext']['name'];
-                     $files_size[]=$_FILES["relatext"]["size"];
-                     //  $date = date('r', filemtime($upload_dir.'/'.$filename));
-                     $files_date[] = date('d/m/Y H:i:s', filemtime($_SESSION["dir"].$filename));
-                     $files_type[] = mime_type($filename);
-                     /// Permissao do arquivo
-                     chmod($_SESSION["dir"].$filename,0755);                                    
-              } else  {
+                //
+            } elseif( $_FILES['relatext']['tmp_name'] > $max_file_size )  {
+                //
+                // verifica se o arquivo menor que o tamanho maximo permitido
+                $_SESSION["msg_upload"]= $msg_txt_erro."O arquivo excedeu o tamanho limite permitido $max_file_size $tipo_tamanho ";
+                $_SESSION["msg_upload"].=$msg_txt_erro_final;
+                $_SESSION["erros"] = $erros='ERRO';
+                //
+            } else {
+                /**
+                 *     $local_arq0 = $_SESSION["dir"].$filename;                 
+                *     $nprojexp=$_POST["nprojexp"]; 
+                *     $anotacao_numero=$_POST["anotacao_numero"];         
+                */
+                //     
+                /**  REMOVENDO O ARQUIVO DA ANOTACAO/PDF  ANTERIOR CASO EXISTA   */
+                if( isset($_SESSION["relatext_orig"])  ) { 
+                    //
+                    if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  
+                            //
+                            /**   Primeiro verifica se o arquivo anterior existe para depois remover  */
+                            $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
+                            $dir_rel_iso = mb_convert_encoding($dir_relatext_orig, 'ISO-8859-1', 'UTF-8');
+                            //
+                            if( file_exists($dir_rel_iso) ) {   
+                                //
+                                // unlink($dir_relatext_orig);
+                                unlink($dir_rel_iso);
+                                //
+                            } 
+                            //
+                    }
+                    /**  Final - if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  */
+                    //
+                }
+                /** FINAL - REMOVENDO O ARQUIVO DA ANOTACAO/PDF ANTERIOR CASO EXISTA   */
+                //
+                // copia o arquivo para o diretorio especificado
+                //  Arquivo comecando com a Letra A (Anotacao) e P (Projeto)
+                $ver_num_anotacaook=0; 
+                if( isset($_POST["anotacao_numero"]) ) {
+                    //
+                    if( strlen(trim($_POST["anotacao_numero"]))>0 ) {
+                            $ver_num_anotacaook=1; 
+                            $anotacao_numero=$_POST["anotacao_numero"];
+                    } 
+                    //
+                }
+                if( intval($ver_num_anotacaook)<1 ) {
+                    if( isset($_SESSION["n_anotacao"]) ) {
+                        if( strlen(trim($_SESSION["n_anotacao"]))>0 ) {
+                            $ver_num_anotacaook=1; 
+                            $anotacao_numero=$_SESSION["n_anotacao"];
+                        } 
+                    }
+                }
+                ///   Caso NAO numero da Anotacao
+                if( intval($ver_num_anotacaook)<1 ) {
+                        echo "ERRO GRAVE CONSULTAR ADMINISTRADOR/PROGRAMADOR.";
+                        exit();     
+                }    
+                ///  Numero do Projeto dessa Anotacao
+                $nprojexp=$_POST["nprojexp"]; 
+                /***
+                 $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_".$_FILES['relatext']['name'];
+                ***/
+                $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_";
+                $filename .=mb_convert_encoding($_FILES['relatext']["name"], 'ISO-8859-1', 'UTF-8'); 
+                $dir_filename=$_SESSION["dir"].$filename;
+                $relatext_tmp_name=$_FILES['relatext']['tmp_name'];
+                $arqnovook=$_SESSION["dir"].$filename;
+                if( @copy($_FILES['relatext']['tmp_name'],$_SESSION["dir"].$filename) )  {
+                    //
+                    /*** give praise and thanks to the php gods ***/
+                    $erros='';
+                    $_SESSION["msg_upload"]= $msg_txt_erro."Arquivo: ".$_FILES['relatext']['name'].' foi armazenado&nbsp;';
+                    $_SESSION["msg_upload"].=$msg_txt_erro_final;
+                    $files_array[]=$_FILES['relatext']['name'];
+                    $files_size[]=$_FILES["relatext"]["size"];
+                    //  $date = date('r', filemtime($upload_dir.'/'.$filename));
+                    $files_date[] = date('d/m/Y H:i:s', filemtime($_SESSION["dir"].$filename));
+                    $files_type[] = mime_type($filename);
+                    // Permissao do arquivo
+                    chmod($_SESSION["dir"].$filename,0755);                                    
+                } else {
                      /***  an error message  ***/
                      $_SESSION["msg_upload"]= $msg_txt_erro.'Armazenamento '.$_FILES['relatext']['name'].' FALHA';
                      $_SESSION["msg_upload"].=$msg_txt_erro_final;
                      $_SESSION["erros"] = $erros = 'ERRO';
-              }
-        }
-     } 
-     ///  FINAL - IF  \$_SESSION["result"]
-     ///
-     $_SESSION["erros"] = trim($erros);
-     //   Incluindo o nome do arquivo na tabela  projeto
-     if( trim($erros)=='' ) {
-         ///           
-        /***  
-          *     IMPORTANTE: alterado em 20180727
-          *         toda parte de acentuacao PHP?MYSQL
-          *      mysql_db_query - Esta funcao e obsoleta, nao use esta funcao - 
-                     Use mysql_select_db() ou mysqli_query()
-          ***/   
-          ini_set('default_charset','utf8');
-          /***
-                *    O charset UTF-8  uma recomendacao, 
-                *    pois cobre quase todos os caracteres e 
-                *    símbolos do mundo
-          ***/
-          mysqli_query("SET NAMES 'utf8'"); 
-          mysqli_query('SET character_set_connection=utf8'); 
-          mysqli_query('SET character_set_client=utf8'); 
-          mysqli_query('SET character_set_results=utf8'); 
-          mysql_set_charset('utf8');
-          ///    
-          ///  $local_arq = mb_convert_encoding($local_arq, 'ISO-8859-1', 'UTF-8'); 
-          ///  $local_arq  = html_entity_decode(trim($filename));
-          $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1'); 
-          ///
-           ///  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
-           ///                 - Use mysql_select_db() ou mysqli_query()
-           $success = mysqli_query("UPDATE $bd_2.anotacao SET relatext='$local_arq'  "
-                          ." where ( projeto=$nprojexp  and  autor=$autor_cod and  numero=$anotacao_numero  ) ");
-           ///
-           if( ! $success ) {
+                     //
+                }
+                //
+            }
+            //
+        }  
+        /**  Final -  if( $_SESSION["result"]=='OK' )  { */ 
+        // 
+        $_SESSION["erros"] = trim($erros);
+        //
+        //   Incluindo o nome do arquivo na tabela  projeto
+        if( trim($erros)=='' ) {
+            //           
+            /**   Selecionando todos os registros da Tabela temporaria de consulta Anotacoes 
+             *     IMPORTANTE:  mysqli_set_charset palavras com acento
+            */
+            mysqli_set_charset($conex, "utf8mb4");
+            //
+            $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1'); 
+            //
+            //  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
+            //                 - Use mysql_select_db() ou mysqli_query()   
+            $proc="UPDATE $bd_2.anotacao SET relatext='$local_arq'  "
+                    ." WHERE ( projeto=$nprojexp  and  autor=$autor_cod and  numero=$anotacao_numero  ) ";
+            $success = mysqli_query($_SESSION["conex"],"$proc");
+            //
+            if( ! $success ) {
                 $_SESSION["msg_upload"]= $msg_txt_erro.'FALHA no armazenamento do arquivo: '.$_FILES['relatext']['name'].'<br>';
                 $_SESSION["msg_upload"].= mysqli_error($_SESSION["conex"]);
                 $_SESSION["msg_upload"].=$msg_txt_erro_final;        
             } else {
-                /// Arquivo de Anotacao alterado               
+                //
+                // Arquivo de Anotacao alterado               
                 $_SESSION["msg_upload"] .= $msg_txt_erro."Anotação $anotacao_numero do Projeto ".$_SESSION["numprojeto"]."  foi conclu&iacute;do.";
                 $_SESSION["msg_upload"] .=$msg_txt_erro_final;            
-                ///
-                /// Desativando essa SESSION anotacao_cip_altexc
+                //
+                // Desativando essa SESSION anotacao_cip_altexc
                 if( isset($_SESSION["anotacao_cip_altexc"]) ) {
                     unset($_SESSION["anotacao_cip_altexc"]);                                  
                 }
-                ///
-            }          
-    }
-  } /// isset(\$_FILES['relatext']['tmp_name'])
+                //
+            }   
+            //       
+        }
+        //
+   } 
+   /**  Final  - if( isset($_FILES['relatext']['tmp_name']) ) {  */
+   // 
 }  
-///  FINAL - IF UPLOAD  
-///
+/**  Final - IF UPLOAD */
+//
 /***
 *    Depois do arquivo inicia_conexao.php 
 *      - definido Desktop ou Mobile (aplicativo movel)
@@ -1070,11 +1096,12 @@ if( strlen(trim($_SESSION["msg_upload"]))>1 ) {
        <input type="hidden" name="fileframe" value="true">
            <!-- Target of the form is set to hidden iframe -->
            <!-- From will send its post data to fileframe section of this PHP script (see above) -->
-     <input type="file" name="relatext"  id="relatext"  size="90" title="Relatório Externo da Anotação (link)"  style="cursor: pointer; vertical-align:middle; " onChange="javascript: jsUpload(this);"  />
+           <input type="file" name="relatext"  id="relatext"  size="90" accept=".pdf,application/pdf"  title="Relatório Externo da Anotação (link)"  style="cursor: pointer; vertical-align:middle; " onChange="jsUpload(this);"  />
            <input  type="hidden"  id="nprojexp"  name="nprojexp"    />
            <input  type="hidden"  id="autor_cod"  name="autor_cod"  />       
            <input  type="hidden"  id="anotacao_numero"  name="anotacao_numero"  />                 
-           <input  type="hidden"  id="m_titulo"  name="m_titulo"  value="<?php echo $_SESSION["m_titulo"];?>" />                         </td>
+           <input  type="hidden"  id="m_titulo"  name="m_titulo"  value="<?php echo $_SESSION["m_titulo"];?>" />                        
+        /td>
        <!-- FINAL - Relatorio Externo (link) Projeto -->
      </tr>
      <tr>
@@ -1105,40 +1132,69 @@ if( strlen(trim($_SESSION["msg_upload"]))>1 ) {
 </table>
 </form>
 <script type="text/javascript">
-/* This function is called when user selects file in file dialog */
+/* Chamada quando o usuário seleciona um arquivo */
 function jsUpload(upload_field) {
-    /// Este e apenas um exemplo de verificacao de extensoes de arquivo
-    ///  var re_text = /\.txt|\.xml|\.zip/i;
-    var re_text = /\.pdf/i;
-    var filename = upload_field.value;
-
-    /* Checking file type */
-    var merro=0;    
-    if( filename.search(re_text)==-1)  {
-         ///  alert("File does not have text(txt, xml, zip) extension");
-         alert("ERRO: Esse arquivo não tem formato PDF");
-         ///  upload_field.form.reset();
-         merro=1;
+    //
+    // Nenhum arquivo selecionado ou selecao cancelada.
+    //
+    if (!upload_field.files || upload_field.files.length === 0) {
+        return false;
+    }
+    var merro = 0;
+    //
+    // Permite somente um arquivo.
+    //
+    if (upload_field.files.length !== 1) {
+        alert("ERRO: Selecione somente um arquivo PDF.");
+        merro = 1;
     } else {
-         var n = filename.search(/[%*/$#@&]/);
-         if( n!=-1)  {
-             alert("ERRO: Nome do arquivo não pode conter símbolos como: %*/$#@& \r\nCorrigir renomear.");
-             merro=1;
-         }    
-     }
-     ///  Verifica se houve erro
-     if( parseInt(merro)>0 ) {
-          document.getElementById('relatext').value="";
-          document.getElementById('relatext').focus();
-          return false;
-     }
-    /*
-       upload_field.form.submit();
-       document.getElementById('upload_status').value = "uploading file...";
-       upload_field.disabled = true;
-       return true;
-    */
+        //
+        // Obtém somente o nome, sem o caminho.
+        //
+        var filename = upload_field.files[0].name;
+        //
+        /*  IMPORTANTE: Utilizando uma Expressao Regular  */
+        // O nome deve terminar em .pdf.
+        // A flag i permite .pdf, .PDF, .Pdf etc.
+        //
+        var re_text = /\.pdf$/i;
+        //
+        if (!re_text.test(filename)) {
+            alert("ERRO: O arquivo deve ter extensão .pdf.");
+            merro = 1;
+        } else {
+            //
+            // Mantém sua restricao de simbolos no nome.
+            //
+            var n = filename.search(/[%*/$#@&]/);
+            if (n !== -1) {
+                alert(
+                    "ERRO: Nome do arquivo não pode conter " +
+                    "símbolos como: %*/$#@&\n" +
+                    "Renomeie o arquivo e selecione novamente."
+                );
+                merro = 1;
+            }
+            //
+        }
+        //
+    }
+    //
+    /*   Se houve erro, limpa somente o campo do arquivo.  */
+    //
+    if (merro > 0) {
+        upload_field.value = "";
+        upload_field.focus();
+        return false;
+    }
+    //
+    // Selecao aprovada pela verificacao do nome do arquivo pdf
+    // Nao envia o formulario automaticamente.
+    //
+    return true;
+    //
 }
+//
 </script>
 </div>
 <!--  Final - DIV abaixo para enviar o ARQUIVO da ANOTACAO   -->
