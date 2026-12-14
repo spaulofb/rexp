@@ -203,25 +203,14 @@ if( isset($_POST['fileframe']) ) {
         //
         $total_dir_arq = $tamanho_dir[0]+$tam_total_arqs;
         //
-
-
-        
-echo "ERRO:  anotacao_alterar/209  -->>  CONTINUAR UPLOAD   \$conta_arquivos =<b> $conta_arquivos </b>  "
-     ."<br>  \$tam_total_arqs = $tam_total_arqs  <<-->>   \$total_dir_arq = $total_dir_arq   ";
-exit();
-
-
-
-
-
-
         /*** o tamanho maximo no arquivo configurado no  php.ini ***/
         /* $ini_max = str_replace('M', '', ini_get('upload_max_filesize'));
          *      $upload_max = ($ini_max * 1024)*1000000;
         */
         /***  an array to hold messages   */
         //  $messages=array(); 
-        $files_size= array(); $files_date= array();         
+        $files_size= array(); 
+        $files_date= array();         
         //
         /*** check if a file has been submitted ***/                                           
         if( $_SESSION["result"]=='OK' ) {
@@ -231,16 +220,18 @@ exit();
             $espaco_em_disco = $max_file_size-$tamanho_dir[0];
             if ( $espaco_em_disco<1024 ) $tipo_tamanho = "bytes";
             if ( $espaco_em_disco>1024 and  $espaco_em_disco<1024000 ) {
-                $tipo_tamanho = "KB"; $espaco_em_disco= intval($espaco_em_disco/1024);
+                 $tipo_tamanho = "KB"; $espaco_em_disco= intval($espaco_em_disco/1024);
             } else if ( $espaco_em_disco>=1024000 ) {
-                    $tipo_tamanho = "MB"; $espaco_em_disco= intval($espaco_em_disco/1024000);
+                 $tipo_tamanho = "MB"; $espaco_em_disco= intval($espaco_em_disco/1024000);
             }
-            ///
+            //
             if( $total_dir_arq > $max_file_size ) {
                 $erros='ERRO';
                 $result_msg= "No tem espa&ccedil;o no disco para esse arquivo. Cancelado\\n";
                 $result_msg .= "       espa&ccedil;o disponvel no disco  de ".$espaco_em_disco." $tipo_tamanho\\n";
                 $_SESSION["msg_upload"] = $msg_txt_erro.$result_msg.$msg_txt_erro_final;
+                echo $_SESSION["msg_upload"];
+                exit();
             }      
             /** loop atraves do conjunto de arquivos ***/
             //  verifica se o arquivo esta no conjunto (array)
@@ -268,7 +259,7 @@ exit();
                 /**  REMOVENDO O ARQUIVO DA ANOTACAO/PDF  ANTERIOR CASO EXISTA   */
                 if( isset($_SESSION["relatext_orig"])  ) { 
                     //
-                    if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  
+                    if( strlen(trim($_SESSION["relatext_orig"]))>4 ) {  
                             //
                             /**   Primeiro verifica se o arquivo anterior existe para depois remover  */
                             $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
@@ -298,7 +289,22 @@ exit();
                     } 
                     //
                 }
-                if( intval($ver_num_anotacaook)<1 ) {
+                //
+
+
+        
+echo "ERRO:  anotacao_alterar/296  -->>  UPLOAD \$_SESSION[result] = {$_SESSION["result"]}  \$conta_arquivos =<b> $conta_arquivos </b>  "
+     ."<br>  \$tam_total_arqs = $tam_total_arqs  <<-->>   \$total_dir_arq =<b> $total_dir_arq  </b> "
+     ."<br>  \$max_file_size = $max_file_size -->> REMOVEU ARQ: ".json_encode($_SESSION["relatext_orig"])."  -  ".strlen(trim($_SESSION["relatext_orig"]))
+          ."<br>  \$ver_num_anotacaook =<b> $ver_num_anotacaook  </b> ";
+exit();
+
+
+
+
+
+                if( intval($ver_num_anotacaook)<1 ) {  
+                    //
                     if( isset($_SESSION["n_anotacao"]) ) {
                         if( strlen(trim($_SESSION["n_anotacao"]))>0 ) {
                             $ver_num_anotacaook=1; 
