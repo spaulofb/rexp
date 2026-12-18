@@ -146,6 +146,7 @@ if( isset($_POST['fileframe']) ) {
         //
         /** Conjunto de arquivos - ver tamanho total dos arquivos ***/
         $tam_total_arqs=0; $files_array= array(); 
+        //
         //  $conta_arquivos = count($_FILES['relatext']['tmp_name']);    
         $tmp_name       = $_FILES['relatext']['tmp_name'] ?? null;
         $conta_arquivos = is_array($tmp_name) ? count($tmp_name) : (isset($tmp_name) ? 1 : 0);
@@ -261,7 +262,7 @@ if( isset($_POST['fileframe']) ) {
                     //
                     if( strlen(trim($_SESSION["relatext_orig"]))>4 ) {  
                             //
-                            /**   Primeiro verifica se o arquivo anterior existe para depois remover  */
+                            /**   Primeiro verifica Arquivo anterior caso existir -> Remover  */
                             $dir_relatext_orig = "{$_SESSION["dir"]}{$_SESSION["relatext_orig"]}";                      
                             $dir_rel_iso = mb_convert_encoding($dir_relatext_orig, 'ISO-8859-1', 'UTF-8');
                             //
@@ -271,6 +272,7 @@ if( isset($_POST['fileframe']) ) {
                                 unlink($dir_rel_iso);
                                 //
                             } 
+                            /**  Final - if( file_exists($dir_rel_iso) ) {  */
                             //
                     }
                     /**  Final - if( strlen(trim($_SESSION["relatext_orig"]))>2 ) {  */
@@ -278,8 +280,8 @@ if( isset($_POST['fileframe']) ) {
                 }
                 /** FINAL - REMOVENDO O ARQUIVO DA ANOTACAO/PDF ANTERIOR CASO EXISTA   */
                 //
-                // copia o arquivo para o diretorio especificado
-                //  Arquivo comecando com a Letra A (Anotacao) e P (Projeto)
+                //  Copia o arquivo para o dir especificado
+                /**  Importante:   Arquivo comecando com a Letra A (Anotacao) e P (Projeto)  */
                 $ver_num_anotacaook=0; 
                 if( isset($_POST["anotacao_numero"]) ) {
                     //
@@ -288,21 +290,9 @@ if( isset($_POST['fileframe']) ) {
                             $anotacao_numero=$_POST["anotacao_numero"];
                     } 
                     //
-                }
+                }   
+                /**  Final - if( isset($_POST["anotacao_numero"]) ) {   */
                 //
-
-
-        
-echo "ERRO:  anotacao_alterar/296  -->>  UPLOAD \$_SESSION[result] = {$_SESSION["result"]}  \$conta_arquivos =<b> $conta_arquivos </b>  "
-     ."<br>  \$tam_total_arqs = $tam_total_arqs  <<-->>   \$total_dir_arq =<b> $total_dir_arq  </b> "
-     ."<br>  \$max_file_size = $max_file_size -->> REMOVEU ARQ: ".json_encode($_SESSION["relatext_orig"])."  -  ".strlen(trim($_SESSION["relatext_orig"]))
-          ."<br>  \$ver_num_anotacaook =<b> $ver_num_anotacaook  </b> ";
-exit();
-
-
-
-
-
                 if( intval($ver_num_anotacaook)<1 ) {  
                     //
                     if( isset($_SESSION["n_anotacao"]) ) {
@@ -312,22 +302,43 @@ exit();
                         } 
                     }
                 }
-                ///   Caso NAO numero da Anotacao
+                //
+                /** SEM Nr. da Anotacao  */
                 if( intval($ver_num_anotacaook)<1 ) {
                         echo "ERRO GRAVE CONSULTAR ADMINISTRADOR/PROGRAMADOR.";
                         exit();     
                 }    
-                ///  Numero do Projeto dessa Anotacao
+                //
+                //  Nr do Projeto dessa Anotacao
                 $nprojexp=$_POST["nprojexp"]; 
                 /***
-                 $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_".$_FILES['relatext']['name'];
-                ***/
-                $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_";
-                $filename .=mb_convert_encoding($_FILES['relatext']["name"], 'ISO-8859-1', 'UTF-8'); 
-                $dir_filename=$_SESSION["dir"].$filename;
-                $relatext_tmp_name=$_FILES['relatext']['tmp_name'];
-                $arqnovook=$_SESSION["dir"].$filename;
-                if( @copy($_FILES['relatext']['tmp_name'],$_SESSION["dir"].$filename) )  {
+                *   $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_".$_FILES['relatext']['name'];
+                *  $filename="P".$_SESSION["numprojeto"]."A".$anotacao_numero."_";
+                *  $filename .=mb_convert_encoding($_FILES['relatext']["name"], 'ISO-8859-1', 'UTF-8'); 
+                 */
+                $nome_original  = preg_replace('/[ \t\x{A0}]+/u', '_', basename($_FILES['relatext']["name"]));
+                /**  $filename = "P".$nprojexp."A".$anotacao_numero."_".mb_convert_encoding($nome_original, 'ISO-8859-1', 'UTF-8'); */
+                $filename = "P".$nprojexp."A".$anotacao_numero."_".$nome_original;
+
+
+/**  
+ *     echo "ERRO:  anotacao_alterar/323  -->>  UPLOAD \$nprojexp =<b> {$nprojexp} </b> \$conta_arquivos =<b> $conta_arquivos </b>  "
+     ."<br>  \$tam_total_arqs = $tam_total_arqs  <<-->>   \$total_dir_arq =<b> $total_dir_arq  </b> "
+     ."<br>  \$max_file_size = $max_file_size -->> REMOVEU ARQ: ".json_encode($_SESSION["relatext_orig"])."  -  ".strlen(trim($_SESSION["relatext_orig"]))
+          ."<br>  \$ver_num_anotacaook =<b><i> $ver_num_anotacaook  </i></b> "
+          ."<br>  \$filename = $filename  <<-->>  \$_SESSION[numprojeto] = <b> {$_SESSION["numprojeto"]} </b>    ";
+*        exit();
+ *  */        
+
+
+
+
+
+              $dir_filename=$_SESSION["dir"].$filename;
+              $relatext_tmp_name=$_FILES['relatext']['tmp_name'];
+              //  $arqnovook=$_SESSION["dir"].$filename;  
+              /**   if( @copy($_FILES['relatext']['tmp_name'],$_SESSION["dir"].$filename) )  {  */
+                if( @copy($_FILES['relatext']['tmp_name'],$dir_filename) )  {    
                     //
                     /*** give praise and thanks to the php gods ***/
                     $erros='';
@@ -335,11 +346,15 @@ exit();
                     $_SESSION["msg_upload"].=$msg_txt_erro_final;
                     $files_array[]=$_FILES['relatext']['name'];
                     $files_size[]=$_FILES["relatext"]["size"];
+                    //
                     //  $date = date('r', filemtime($upload_dir.'/'.$filename));
-                    $files_date[] = date('d/m/Y H:i:s', filemtime($_SESSION["dir"].$filename));
+                    $files_date[] = date('d/m/Y H:i:s', filemtime($dir_filename));
                     $files_type[] = mime_type($filename);
+                    //
                     // Permissao do arquivo
-                    chmod($_SESSION["dir"].$filename,0755);                                    
+                    //  chmod($_SESSION["dir"].$filename,0755);                    
+                    chmod($dir_filename,0755);                    
+                    //                
                 } else {
                      /***  an error message  ***/
                      $_SESSION["msg_upload"]= $msg_txt_erro.'Armazenamento '.$_FILES['relatext']['name'].' FALHA';
@@ -363,22 +378,25 @@ exit();
             */
             mysqli_set_charset($conex, "utf8mb4");
             //
-            $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1'); 
+            //  $local_arq = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1'); 
             //
             //  mysql_db_query - Esta funcao esta obsoleta, nao use esta funcao 
             //                 - Use mysql_select_db() ou mysqli_query()   
-            $proc="UPDATE $bd_2.anotacao SET relatext='$local_arq'  "
-                    ." WHERE ( projeto=$nprojexp  and  autor=$autor_cod and  numero=$anotacao_numero  ) ";
+            //  $proc="UPDATE $bd_2.anotacao SET relatext='$local_arq'  "
+            $proc="UPDATE $bd_2.anotacao SET relatext='$filename'  "
+                    ." WHERE ( projeto=$nprojexp  and  autor=$autor_cod and numero=$anotacao_numero  ) ";
             $success = mysqli_query($_SESSION["conex"],"$proc");
             //
             if( ! $success ) {
-                $_SESSION["msg_upload"]= $msg_txt_erro.'FALHA no armazenamento do arquivo: '.$_FILES['relatext']['name'].'<br>';
+                $rnm=$_FILES['relatext']['name'];
+                $_SESSION["msg_upload"]= $msg_txt_erro.'FALHA no armazenamento do arquivo: $rnm <br>';
                 $_SESSION["msg_upload"].= mysqli_error($_SESSION["conex"]);
                 $_SESSION["msg_upload"].=$msg_txt_erro_final;        
             } else {
                 //
                 // Arquivo de Anotacao alterado               
-                $_SESSION["msg_upload"] .= $msg_txt_erro."Anotação $anotacao_numero do Projeto ".$_SESSION["numprojeto"]."  foi conclu&iacute;do.";
+                $txt="Anotação $anotacao_numero do Projeto $numprojeto foi conclu&iacute;do.";
+                $_SESSION["msg_upload"] .= $msg_txt_erro."$txt";
                 $_SESSION["msg_upload"] .=$msg_txt_erro_final;            
                 //
                 // Desativando essa SESSION anotacao_cip_altexc
@@ -1096,18 +1114,19 @@ if( strlen(trim($_SESSION["msg_upload"]))>1 ) {
     <tr  >
      <!-- Relatorio Externo (link) Projeto -->
       <td  class="td_inicio1" style="vertical-align: middle;"  colspan="1" >
-         <label for="relatext" style="vertical-align: middle; cursor: pointer; " title="link para o Arquivo da Anota??o"   ><span class="asteristico" >*</span>&nbsp;Arquivo (link):&nbsp;</label>
-        </td  >
+         <label for="relatext" style="vertical-align: middle; cursor: pointer; " title="link para o Arquivo da Anota??o"   >
+            <span class="asteristico" >*</span>&nbsp;Arquivo (link):&nbsp;</label>
+        </td>
         <td class="td_inicio2" style="vertical-align: middle; " colspan="1"  >
-       <input type="hidden" name="fileframe" value="true">
+            <input type="hidden" name="fileframe" value="true">
            <!-- Target of the form is set to hidden iframe -->
            <!-- From will send its post data to fileframe section of this PHP script (see above) -->
            <input type="file" name="relatext"  id="relatext"  size="90" accept=".pdf,application/pdf"  title="Relatório Externo da Anotação (link)"  style="cursor: pointer; vertical-align:middle; " onChange="jsUpload(this);"  />
            <input  type="hidden"  id="nprojexp"  name="nprojexp"    />
            <input  type="hidden"  id="autor_cod"  name="autor_cod"  />       
            <input  type="hidden"  id="anotacao_numero"  name="anotacao_numero"  />                 
-           <input  type="hidden"  id="m_titulo"  name="m_titulo"  value="<?php echo $_SESSION["m_titulo"];?>" />                        
-        /td>
+           <input  type="hidden"  id="m_titulo"  name="m_titulo"  value="<?php echo $_SESSION["m_titulo"];?>" />     
+        </td>
        <!-- FINAL - Relatorio Externo (link) Projeto -->
      </tr>
      <tr>
